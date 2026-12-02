@@ -133,10 +133,26 @@ def classify(text, keep, key_of, f2l=False, metric=htm):
             if key is None:
                 continue
             toks = clean(toks, p)
+            if f2l:
+                toks = trim_u(toks)
+                p = normal_perm(toks, keep)
+                if p is None or key_of(p) != key:
+                    continue
             cand = (metric(toks), 4 * rank + v, toks)
             if key not in best or cand[:2] < best[key][:2]:
                 best[key] = cand
     return best
+
+
+def trim_u(toks):
+    """Drop turns of U at both ends: the pair step adds its own
+    U turns, and after the pair is in its slot they are wasted."""
+    lo, hi = 0, len(toks)
+    while lo < hi and toks[lo][0] == "U":
+        lo += 1
+    while hi > lo and toks[hi - 1][0] == "U":
+        hi -= 1
+    return toks[lo:hi]
 
 
 def pre_post_key(p, stickers, post=True):

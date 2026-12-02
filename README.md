@@ -5,7 +5,7 @@ methods for the Rubik's Cube: CFOP, Petrus and Roux.
 
 | Method | Worst (HTM) | Mean (HTM) | Worst (STM) | Mean (STM) |
 |--------|------------:|-----------:|------------:|-----------:|
-| CFOP   | 87          | 61.37      |             |            |
+| CFOP   | 87          | 61.03      |             |            |
 | Petrus | 73          | 50.80      |             |            |
 | Roux   | 78          | 51.22      | 65          | 42.67      |
 
