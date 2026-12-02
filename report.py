@@ -59,9 +59,8 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
         case = invert(apply(SOLVED, toks))
         if skip is not None and skip(case):
             continue
-        pic = (
-            "\\raisebox{-.45\\height}{%%\n\\cubeflat[scale=.92]{%s}}"
-            % paint(case, keep, white_ll)
+        pic = "\\cubeflat[scale=.92]{%%\n%s}" % paint(
+            case, keep, white_ll
         )
         alg = tt(toks)
         if mark is not None and mark(case):
@@ -71,7 +70,7 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
 
 
 COLS = 3
-ALG_COL = "r@{\\;}c@{\\hspace{4pt}}L{1.75cm}@{\\hspace{5pt}}r"
+ALG_COL = "m{2.1cm}@{\\hspace{5pt}}L{3.05cm}"
 
 
 def longtable(rows, prefix):
@@ -81,12 +80,12 @@ def longtable(rows, prefix):
         cells = []
         for j in range(i, i + COLS):
             if j >= len(rows):
-                cells.append("& & &")
+                cells.append("&")
                 continue
             pic, alg, n = rows[j]
             cells.append(
-                "%s%d & %s &\n\\footnotesize %s & %d"
-                % (prefix, j + 1, pic, alg, n)
+                "%s &\n\\textbf{%s%d}\\hfill %d moves\\newline\n"
+                "\\footnotesize %s" % (pic, prefix, j + 1, n, alg)
             )
         out.append(" &\n".join(cells) + " \\\\ \\addlinespace[7pt]")
     out.append("\\end{longtable}")
