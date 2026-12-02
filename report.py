@@ -85,7 +85,7 @@ def longtable(rows, prefix):
             pic, alg, n = rows[j]
             cells.append(
                 "%s &\n\\textbf{%s%d}\\hfill %d moves\\newline\n"
-                "\\footnotesize %s" % (pic, prefix, j + 1, n, alg)
+                "\\small %s" % (pic, prefix, j + 1, n, alg)
             )
         out.append(" &\n".join(cells) + " \\\\ \\addlinespace[7pt]")
     out.append("\\end{longtable}")
