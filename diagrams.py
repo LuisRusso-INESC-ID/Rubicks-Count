@@ -12,18 +12,23 @@ The side faces L F R B are drawn as in the usual net.  U and D are
 strips: the centre is a long sticker, the other eight stickers lie
 in a row next to the side faces they touch.  The corner between B
 and L appears at both ends of the row, joined by a band beyond the
-centre, so that it reads as one sticker.
+centre, so that it reads as one sticker.  The centre, the outer
+corners of the band and of the frame are rounded.
 """
+
+import math
 
 from cube import D_RING, U_RING
 
 GAP = 0.12
 BAND = 0.5
+RADIUS = 0.35
 WIDTH = 4 * 3 + 3 * GAP
 
 
-def rect(x0, y0, x1, y1):
-    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def rect(x0, y0, x1, y1, r=0):
+    """A rectangle; r > 0 rounds its corners with that radius."""
+    return [(x0, y0, r), (x1, y0, r), (x1, y1, r), (x0, y1, r)]
 
 
 def face_x(f):
@@ -48,19 +53,19 @@ def ring_shapes(order, base, ring, centre, band):
         else:
             shapes[base + idx] = [
                 [
-                    (0, y_side),
-                    (1, y_side),
-                    (1, y_out),
-                    (WIDTH - 1, y_out),
-                    (WIDTH - 1, y_side),
-                    (WIDTH, y_side),
-                    (WIDTH, y_band),
-                    (0, y_band),
+                    (0, y_side, 0),
+                    (1, y_side, 0),
+                    (1, y_out, RADIUS),
+                    (WIDTH - 1, y_out, RADIUS),
+                    (WIDTH - 1, y_side, 0),
+                    (WIDTH, y_side, 0),
+                    (WIDTH, y_band, RADIUS),
+                    (0, y_band, RADIUS),
                 ]
             ]
             continue
         shapes[base + idx] = [rect(x0, y_side, x1, y_mid)]
-    shapes[base + 4] = [rect(1, y_mid, WIDTH - 1, y_out)]
+    shapes[base + 4] = [rect(1, y_mid, WIDTH - 1, y_out, RADIUS)]
     return shapes, (WIDTH / 2, (y_mid + y_out) / 2)
 
 
@@ -85,8 +90,45 @@ def flat_shapes():
     return shapes, labels
 
 
+def unit(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dy)
+    return dx / n, dy / n
+
+
+def corner(prev, v, nxt):
+    """TikZ path through vertex v, rounded with radius v[2]."""
+    x, y, r = v
+    if not r:
+        return "(%.3f,%.3f)" % (x, y)
+    a, b = unit(v, prev), unit(v, nxt)
+    cx, cy = x + r * (a[0] + b[0]), y + r * (a[1] + b[1])
+    start = math.degrees(
+        math.atan2(y + r * a[1] - cy, x + r * a[0] - cx)
+    )
+    end = math.degrees(
+        math.atan2(y + r * b[1] - cy, x + r * b[0] - cx)
+    )
+    delta = (end - start + 180) % 360 - 180
+    return (
+        "(%.3f,%.3f) arc[start angle=%g,delta angle=%g,radius=%g]"
+        % (
+            x + r * a[0],
+            y + r * a[1],
+            round(start),
+            round(delta),
+            r,
+        )
+    )
+
+
 def path(poly):
-    return " -- ".join("(%.3f,%.3f)" % p for p in poly) + " -- cycle"
+    n = len(poly)
+    parts = [
+        corner(poly[i - 1], poly[i], poly[(i + 1) % n])
+        for i in range(n)
+    ]
+    return " -- ".join(parts) + " -- cycle"
 
 
 def wrap(text, width=68):
@@ -198,7 +240,7 @@ def sty():
     lines.append("\\usetikzlibrary{arrows.meta}")
     shapes, labels = flat_shapes()
     edge = 2 + BAND + 2 * GAP
-    back = rect(-GAP, -3 - edge, WIDTH + GAP, edge)
+    back = rect(-GAP, -3 - edge, WIDTH + GAP, edge, RADIUS + GAP)
     lines += macro("cubeflat", shapes, labels, back, flat_arrows())
     lines.append("\\endinput")
     return "\n".join(lines) + "\n"
