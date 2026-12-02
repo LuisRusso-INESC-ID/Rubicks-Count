@@ -28,8 +28,11 @@ def slots(name):
 
 
 def kind_slots(nzero):
-    return [i for i, (p, n) in enumerate(GEOM)
-            if sum(c == 0 for c in p) == nzero]
+    return [
+        i
+        for i, (p, n) in enumerate(GEOM)
+        if sum(c == 0 for c in p) == nzero
+    ]
 
 
 CORNER_SLOTS = kind_slots(0)
@@ -37,8 +40,20 @@ EDGE_SLOTS = kind_slots(1)
 CENTER_SLOTS = kind_slots(2)
 
 CORNERS = ["UFR", "UFL", "UBL", "UBR", "DFR", "DFL", "DBL", "DBR"]
-EDGES = ["UF", "UL", "UB", "UR", "FR", "FL", "BL", "BR",
-         "DF", "DL", "DB", "DR"]
+EDGES = [
+    "UF",
+    "UL",
+    "UB",
+    "UR",
+    "FR",
+    "FL",
+    "BL",
+    "BR",
+    "DF",
+    "DL",
+    "DB",
+    "DR",
+]
 
 
 def face_of(slot):
@@ -57,9 +72,12 @@ ROT_FRAME = {
 }
 # wide and slice moves as face turns plus a rotation
 AS_FACES = {
-    "r": ([("L", 1)], ("x", 1)), "l": ([("R", 1)], ("x", 3)),
-    "u": ([("D", 1)], ("y", 1)), "d": ([("U", 1)], ("y", 3)),
-    "f": ([("B", 1)], ("z", 1)), "b": ([("F", 1)], ("z", 3)),
+    "r": ([("L", 1)], ("x", 1)),
+    "l": ([("R", 1)], ("x", 3)),
+    "u": ([("D", 1)], ("y", 1)),
+    "d": ([("U", 1)], ("y", 3)),
+    "f": ([("B", 1)], ("z", 1)),
+    "b": ([("F", 1)], ("z", 3)),
     "M": ([("R", 1), ("L", 3)], ("x", 3)),
     "E": ([("U", 1), ("D", 3)], ("y", 3)),
     "S": ([("F", 3), ("B", 1)], ("z", 1)),
@@ -94,8 +112,14 @@ def face_turns(alg):
     return simplify(out)
 
 
-SLICE_OF = {"L": ("M", 1), "R": ("M", 3), "D": ("E", 1),
-            "U": ("E", 3), "F": ("S", 1), "B": ("S", 3)}
+SLICE_OF = {
+    "L": ("M", 1),
+    "R": ("M", 3),
+    "D": ("E", 1),
+    "U": ("E", 3),
+    "F": ("S", 1),
+    "B": ("S", 3),
+}
 SLICE_FACE = {"M": "L", "E": "D", "S": "F"}
 
 

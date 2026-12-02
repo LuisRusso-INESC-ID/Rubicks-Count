@@ -17,7 +17,7 @@ import cfop
 import diagrams
 import petrus
 import roux
-from algsets import CROSS, F2B, SLOT_PIECES, invert, table
+from algsets import CROSS, F2B, SLOTS, invert, table
 from cube import FACES, SOLVED, apply, colors, fmt, inverse
 from pieces import CORNERS, EDGES, htm, slots
 
@@ -27,7 +27,6 @@ for _name in CORNERS + EDGES + CENTRES:
     for _s in slots(_name):
         PIECE_OF[_s] = _name
 LL = ["UFR", "UFL", "UBL", "UBR", "UF", "UL", "UB", "UR"]
-SLOTS = sum(SLOT_PIECES.values(), [])
 
 
 def paint(state, keep, white_ll=False):
@@ -53,13 +52,15 @@ def tt(toks):
 def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
     """Diagram, algorithm, length for each case of a table."""
     rows = []
-    for length, rank, toks in sorted(table(kind).values(),
-                                     key=lambda v: v[1]):
+    for length, rank, toks in sorted(
+        table(kind).values(), key=lambda v: v[1]
+    ):
         case = invert(apply(SOLVED, toks))
         if skip is not None and skip(case):
             continue
-        pic = "\\raisebox{-.45\\height}{%%\n\\cubeflat{%s}}" \
-            % paint(case, keep, white_ll)
+        pic = "\\raisebox{-.45\\height}{%%\n\\cubeflat{%s}}" % paint(
+            case, keep, white_ll
+        )
         alg = tt(toks)
         if mark is not None and mark(case):
             alg += "$^\\dagger$"
@@ -68,15 +69,20 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
 
 
 def longtable(rows, prefix):
-    out = ["\\begin{longtable}{@{}r@{\\;}c@{\\;}p{4.1cm}r%\n"
-           "@{\\qquad}r@{\\;}c@{\\;}p{4.1cm}r@{}}"]
+    head = (
+        "\\begin{longtable}{@{}r@{\\;}c@{\\;}p{4.1cm}r%\n"
+        "@{\\qquad}r@{\\;}c@{\\;}p{4.1cm}r@{}}"
+    )
+    out = [head]
     for i in range(0, len(rows), 2):
         cells = []
         for j in (i, i + 1):
             if j < len(rows):
                 pic, alg, n = rows[j]
-                cells.append("%s%d & %s &\n\\footnotesize %s & %d"
-                             % (prefix, j + 1, pic, alg, n))
+                cells.append(
+                    "%s%d & %s &\n\\footnotesize %s & %d"
+                    % (prefix, j + 1, pic, alg, n)
+                )
             else:
                 cells.append("& & &")
         out.append(" &\n".join(cells) + " \\\\[2pt]")
@@ -90,22 +96,39 @@ def cmll_solved(case):
 
 def alg_tables(out):
     f2l_keep = CROSS + SLOTS + CENTRES
-    write(out, "algs-f2l.tex",
-          longtable(case_rows("f2l", f2l_keep), "F"))
+    write(
+        out,
+        "algs-f2l.tex",
+        longtable(case_rows("f2l", f2l_keep), "F"),
+    )
     keep = CROSS + SLOTS + CENTRES
-    write(out, "algs-oll.tex",
-          longtable(case_rows("oll", keep, True,
-                              mark=petrus.edges_oriented), "O"))
-    write(out, "algs-pll.tex",
-          longtable(case_rows("pll", keep + LL), "P"))
+    write(
+        out,
+        "algs-oll.tex",
+        longtable(
+            case_rows("oll", keep, True, mark=petrus.edges_oriented),
+            "O",
+        ),
+    )
+    write(
+        out,
+        "algs-pll.tex",
+        longtable(case_rows("pll", keep + LL), "P"),
+    )
     corners = ["UFR", "UFL", "UBL", "UBR"]
-    write(out, "algs-cmll.tex",
-          longtable(case_rows("cmll", F2B + corners,
-                              skip=cmll_solved), "C"))
+    write(
+        out,
+        "algs-cmll.tex",
+        longtable(
+            case_rows("cmll", F2B + corners, skip=cmll_solved), "C"
+        ),
+    )
 
 
-PICTURE = re.compile(r"(\\cube(?:flat|iso)(?:\[[^]]*\])?\{)"
-                     r"([WOGRBYX]{54})")
+PICTURE = re.compile(
+    r"(\\cube(?:flat|iso)(?:\[[^]]*\])?\{)"
+    r"([WOGRBYX]{54})"
+)
 
 
 def write(out, name, text):
@@ -118,19 +141,26 @@ def write(out, name, text):
 
 
 def tex_name(name):
-    for a, b in (("2x2x2", "$2{\\times}2{\\times}2$"),
-                 ("2x2x3", "$2{\\times}2{\\times}3$"),
-                 ("<R,U>", "$\\langle R,U\\rangle$")):
+    for a, b in (
+        ("2x2x2", "$2{\\times}2{\\times}2$"),
+        ("2x2x3", "$2{\\times}2{\\times}3$"),
+        ("<R,U>", "$\\langle R,U\\rangle$"),
+    ):
         name = name.replace(a, b)
     return name
 
 
 def step_table(rows):
-    out = ["\\begin{tabular}{@{}lrr@{}}", "\\toprule",
-           "Step & Worst & Mean \\\\", "\\midrule"]
+    out = [
+        "\\begin{tabular}{@{}lrr@{}}",
+        "\\toprule",
+        "Step & Worst & Mean \\\\",
+        "\\midrule",
+    ]
     for name, worst, mean in rows:
-        out.append("%s & %d & %.2f \\\\"
-                   % (tex_name(name), worst, mean))
+        out.append(
+            "%s & %d & %.2f \\\\" % (tex_name(name), worst, mean)
+        )
     out.append("\\bottomrule")
     out.append("\\end{tabular}")
     return "\n".join(out) + "\n"
@@ -174,9 +204,12 @@ def results(out):
     write(out, "steps-petrus.tex", step_table(petrus_rows))
     write(out, "steps-roux.tex", roux_table(roux_h, roux_s))
     macros = []
-    for key, name in (("CFOP", "cfop"), ("Petrus", "petrus"),
-                      ("Roux (HTM)", "roux"),
-                      ("Roux (STM)", "rouxstm")):
+    for key, name in (
+        ("CFOP", "cfop"),
+        ("Petrus", "petrus"),
+        ("Roux (HTM)", "roux"),
+        ("Roux (STM)", "rouxstm"),
+    ):
         _, worst, mean = res[key][-1]
         macros.append("\\newcommand{\\%sworst}{%d}" % (name, worst))
         macros.append("\\newcommand{\\%smean}{%.2f}" % (name, mean))
@@ -185,13 +218,21 @@ def results(out):
 
 
 def roux_table(rh, rs):
-    out = ["\\begin{tabular}{@{}lrrrr@{}}", "\\toprule",
-           "& \\multicolumn{2}{c}{HTM} & \\multicolumn{2}{c}{STM}"
-           " \\\\", "\\cmidrule(lr){2-3}\\cmidrule(l){4-5}",
-           "Step & Worst & Mean & Worst & Mean \\\\", "\\midrule"]
+    out = [
+        "\\begin{tabular}{@{}lrrrr@{}}",
+        "\\toprule",
+        (
+            "& \\multicolumn{2}{c}{HTM} & \\multicolumn{2}{c}{STM}"
+            " \\\\"
+        ),
+        "\\cmidrule(lr){2-3}\\cmidrule(l){4-5}",
+        "Step & Worst & Mean & Worst & Mean \\\\",
+        "\\midrule",
+    ]
     for (name, w1, m1), (_, w2, m2) in zip(rh, rs):
-        out.append("%s & %d & %.2f & %d & %.2f \\\\"
-                   % (name, w1, m1, w2, m2))
+        out.append(
+            "%s & %d & %.2f & %d & %.2f \\\\" % (name, w1, m1, w2, m2)
+        )
     out += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(out) + "\n"
 
@@ -199,22 +240,29 @@ def roux_table(rh, rs):
 def certificates(out):
     parts = []
     for cert in certify.all_certificates():
-        full = sum((r[2] for r in cert["rows"]), [])
+        full = [t for r in cert["rows"] for t in r[2]]
         scramble = algsets.clean(inverse(full))
         assert apply(SOLVED, scramble) == cert["state"]
         metric = cert["metric"].upper()
-        parts.append("\\subsection*{%s, %d moves (%s)}"
-                     % (cert["method"], cert["total"], metric))
-        parts.append("\\begin{center}\\cubeflat[scale=1.8]{%s}"
-                     "\\end{center}" % colors(cert["state"]))
-        parts.append("\\noindent Scramble (%d moves): "
-                     "{\\footnotesize\\texttt{%s}}\n"
-                     % (htm(scramble), fmt(scramble)))
+        parts.append(
+            "\\subsection*{%s, %d moves (%s)}"
+            % (cert["method"], cert["total"], metric)
+        )
+        parts.append(
+            "\\begin{center}\\cubeflat[scale=1.8]{%s}"
+            "\\end{center}" % colors(cert["state"])
+        )
+        parts.append(
+            "\\noindent Scramble (%d moves): "
+            "{\\footnotesize\\texttt{%s}}\n"
+            % (htm(scramble), fmt(scramble))
+        )
         parts.append("\\begin{longtable}{@{}lrp{8.4cm}@{}}")
         for name, cost, seq in cert["rows"]:
-            parts.append("%s & %d & \\footnotesize\\texttt{%s} \\\\"
-                         % (tex_name(name), cost,
-                            fmt(algsets.clean(seq))))
+            parts.append(
+                "%s & %d & \\footnotesize\\texttt{%s} \\\\"
+                % (tex_name(name), cost, fmt(algsets.clean(seq)))
+            )
         parts.append("\\end{longtable}\n")
     write(out, "certificates.tex", "\n".join(parts))
 
@@ -225,19 +273,29 @@ def step_pictures(out):
     pics = [paint(SOLVED, k) for k in cfop_states]
     pics.append(paint(SOLVED, CROSS + SLOTS + centres, True))
     pics.append(colors(SOLVED))
-    blocks = [petrus.BLOCK222, petrus.BLOCK222 + petrus.BLOCK223,
-              petrus.BLOCK222 + petrus.BLOCK223 + petrus.F2L_RU]
+    blocks = [
+        petrus.BLOCK222,
+        petrus.BLOCK222 + petrus.BLOCK223,
+        petrus.BLOCK222 + petrus.BLOCK223 + petrus.F2L_RU,
+    ]
     ppics = [paint(SOLVED, b + centres) for b in blocks]
     ppics.append(paint(SOLVED, blocks[-1] + centres, True))
     fb = roux.FB + ["L"]
     sb = fb + roux.SB + ["R"]
-    rpics = [paint(SOLVED, fb), paint(SOLVED, sb),
-             paint(SOLVED, sb + ["UFR", "UFL", "UBL", "UBR"])]
+    rpics = [
+        paint(SOLVED, fb),
+        paint(SOLVED, sb),
+        paint(SOLVED, sb + ["UFR", "UFL", "UBL", "UBR"]),
+    ]
     rpics.append(colors(SOLVED))
-    for name, states in (("cfop", pics), ("petrus", ppics),
-                         ("roux", rpics)):
-        body = "\\hfill\n".join("\\cubeiso[scale=1.7]{%s}" % s
-                                for s in states)
+    for name, states in (
+        ("cfop", pics),
+        ("petrus", ppics),
+        ("roux", rpics),
+    ):
+        body = "\\hfill\n".join(
+            "\\cubeiso[scale=1.7]{%s}" % s for s in states
+        )
         write(out, "pics-%s.tex" % name, body + "\n")
 
 

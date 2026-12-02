@@ -3,26 +3,51 @@
 from functools import lru_cache
 
 from algs import CMLL, F2L, OLL, PLL, pool
-from cube import (ROTATIONS, SOLVED, apply, colors, compose, fmt,
-                  inverse, mirror, parse, PERM)
+from cube import (
+    PERM,
+    ROTATIONS,
+    SOLVED,
+    apply,
+    colors,
+    compose,
+    fmt,
+    inverse,
+    mirror,
+    parse,
+)
 from pieces import derotate, htm, ref, slots, stm
 
 LL_CORNERS = ["UFR", "UFL", "UBL", "UBR"]
 LL_EDGES = ["UF", "UL", "UB", "UR"]
 CENTERS = ["U", "D", "F", "B", "L", "R"]
 SLOT_PIECES = {
-    "FR": ["DFR", "FR"], "FL": ["DFL", "FL"],
-    "BL": ["DBL", "BL"], "BR": ["DBR", "BR"],
+    "FR": ["DFR", "FR"],
+    "FL": ["DFL", "FL"],
+    "BL": ["DBL", "BL"],
+    "BR": ["DBR", "BR"],
 }
 CROSS = ["DF", "DL", "DB", "DR"]
-F2L_PIECES = CROSS + sum(SLOT_PIECES.values(), []) + CENTERS
-F2B = ["DL", "FL", "BL", "DFL", "DBL",
-       "DR", "FR", "BR", "DFR", "DBR", "L", "R"]
+SLOTS = [p for pair in SLOT_PIECES.values() for p in pair]
+F2L_PIECES = CROSS + SLOTS + CENTERS
+F2B = [
+    "DL",
+    "FL",
+    "BL",
+    "DFL",
+    "DBL",
+    "DR",
+    "FR",
+    "BR",
+    "DFR",
+    "DBR",
+    "L",
+    "R",
+]
 
-LL_STICKERS = sorted(set(sum((slots(p) for p in
-                              LL_CORNERS + LL_EDGES), [])))
-LL_CORNER_STICKERS = sorted(set(sum((slots(p) for p in
-                                     LL_CORNERS), [])))
+LL_STICKERS = sorted(
+    {s for p in LL_CORNERS + LL_EDGES for s in slots(p)}
+)
+LL_CORNER_STICKERS = sorted({s for p in LL_CORNERS for s in slots(p)})
 
 
 def invert(p):
@@ -126,14 +151,12 @@ def pre_post_key(p, stickers, post=True):
 def f2l_key(p):
     case = invert(p)
     corner, edge = case[ref("DFR")], case[ref("FR")]
-    return min((compose((corner, edge), upow(a)))
-               for a in range(4))
+    return min((compose((corner, edge), upow(a))) for a in range(4))
 
 
 def oll_bits(state):
     col = colors(state)
-    return "".join("1" if col[i] == "W" else "0"
-                   for i in LL_STICKERS)
+    return "".join("1" if col[i] == "W" else "0" for i in LL_STICKERS)
 
 
 def oll_key(p):
@@ -145,29 +168,43 @@ def oll_key(p):
 def table(kind, metric="htm"):
     m = htm if metric == "htm" else stm
     if kind == "f2l":
-        keep = CROSS + SLOT_PIECES["FL"] + SLOT_PIECES["BL"] \
-            + SLOT_PIECES["BR"] + CENTERS
+        keep = (
+            CROSS
+            + SLOT_PIECES["FL"]
+            + SLOT_PIECES["BL"]
+            + SLOT_PIECES["BR"]
+            + CENTERS
+        )
         return classify(F2L, keep, f2l_key, True, m)
     if kind == "oll":
         return classify(OLL, F2L_PIECES, oll_key, metric=m)
     if kind == "pll":
+
         def key(p):
             if oll_bits(invert(p)) != oll_bits(SOLVED):
                 return None
             return pre_post_key(p, LL_STICKERS)
+
         return classify(PLL, F2L_PIECES, key, metric=m)
     if kind == "cmll":
-        return classify(CMLL + OLL + PLL, F2B,
-                        lambda p: pre_post_key(p, LL_CORNER_STICKERS),
-                        metric=m)
+        return classify(
+            CMLL + OLL + PLL,
+            F2B,
+            lambda p: pre_post_key(p, LL_CORNER_STICKERS),
+            metric=m,
+        )
     raise ValueError(kind)
 
 
 def summary():
     for kind in ["f2l", "oll", "pll", "cmll"]:
         t = table(kind)
-        print(kind, len(t), "cases, max length",
-              max(v[0] for v in t.values()))
+        print(
+            kind,
+            len(t),
+            "cases, max length",
+            max(v[0] for v in t.values()),
+        )
 
 
 if __name__ == "__main__":

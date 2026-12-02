@@ -32,8 +32,9 @@ class FirstBlock(BfsStep):
             p = apply(SOLVED, [("x", k)]) if k else SOLVED
             g = [c.alphabet.index(p[ref(c.name)]) for c in coords]
             goals.append(g)
-        super().__init__("First block", coords, "U D L R F B M",
-                         goals, metric)
+        super().__init__(
+            "First block", coords, "U D L R F B M", goals, metric
+        )
         for k, g in enumerate(goals):
             self.rot_of[self.space.encode(g)] = k
 
@@ -48,8 +49,13 @@ class FirstBlock(BfsStep):
 
 def second_block(metric="htm"):
     coords = [PieceCoord(p) for p in SB]
-    st = BfsStep("Second block", coords, "R U M r",
-                 [[c.home() for c in coords]], metric)
+    st = BfsStep(
+        "Second block",
+        coords,
+        "R U M r",
+        [[c.home() for c in coords]],
+        metric,
+    )
     assert len(st.costs()) == 6 * 5 * 9 * 9 * 8 * 7 * 8
     return st
 
@@ -69,11 +75,18 @@ def cmll_step(metric="htm"):
         p = apply(SOLVED, toks)
         for a in range(4):
             for b in range(4):
-                reps.append(invert(compose(compose(upow(a), p),
-                                           upow(b))))
-    st = TableStep("CMLL", reps, corners_key,
-                   lambda s: corners_key(s) in SOLVED_CORNERS, algs,
-                   False, metric)
+                reps.append(
+                    invert(compose(compose(upow(a), p), upow(b)))
+                )
+    st = TableStep(
+        "CMLL",
+        reps,
+        corners_key,
+        lambda s: corners_key(s) in SOLVED_CORNERS,
+        algs,
+        False,
+        metric,
+    )
     assert len(st.costs()) == 24 * 27
     return st
 
@@ -122,12 +135,27 @@ def lse_goals(coords, edges_home, centres, offsets):
 def lse_steps(metric="htm"):
     coords = lse_coords()
     spec = "M U"
-    a = BfsStep("LSE 4a: orient edges", coords, spec,
-                lse_goals(coords, [], [0, 2], range(4)), metric)
-    b = BfsStep("LSE 4b: UL and UR", coords, spec,
-                lse_goals(coords, ["UL", "UR"], [0, 2], [0]), metric)
-    c = BfsStep("LSE 4c: last four edges", coords, spec,
-                lse_goals(coords, LSE_EDGES, [0], [0]), metric)
+    a = BfsStep(
+        "LSE 4a: orient edges",
+        coords,
+        spec,
+        lse_goals(coords, [], [0, 2], range(4)),
+        metric,
+    )
+    b = BfsStep(
+        "LSE 4b: UL and UR",
+        coords,
+        spec,
+        lse_goals(coords, ["UL", "UR"], [0, 2], [0]),
+        metric,
+    )
+    c = BfsStep(
+        "LSE 4c: last four edges",
+        coords,
+        spec,
+        lse_goals(coords, LSE_EDGES, [0], [0]),
+        metric,
+    )
     reach = np.flatnonzero(c.dist != UNSEEN)
     assert len(reach) == 720 * 32 * 16 // 2
     for st in (a, b, c):
@@ -196,8 +224,11 @@ def lse_by_offset(lse):
 
 
 def steps(metric="htm"):
-    return ([FirstBlock(metric), second_block(metric),
-             cmll_step(metric)] + lse_steps(metric))
+    return [
+        FirstBlock(metric),
+        second_block(metric),
+        cmll_step(metric),
+    ] + lse_steps(metric)
 
 
 def summary(metric="htm"):
@@ -219,8 +250,10 @@ def summary(metric="htm"):
 
 
 def cmll_end_offsets(cm):
-    return {key: u_offset(apply(cm.reps[key], seq))
-            for key, (_, seq) in cm.table.items()}
+    return {
+        key: u_offset(apply(cm.reps[key], seq))
+        for key, (_, seq) in cm.table.items()
+    }
 
 
 if __name__ == "__main__":

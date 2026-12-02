@@ -1,0 +1,6 @@
+line-length = 70
+
+[lint.per-file-ignores]
+# TeX braces make %-formatting clearer than f-strings here
+"report.py" = ["UP031"]
+"diagrams.py" = ["UP031"]

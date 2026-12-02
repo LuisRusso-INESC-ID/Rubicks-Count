@@ -1,17 +1,39 @@
 """CFOP: cross, four F2L pairs, OLL, PLL."""
 
-from algsets import (CROSS, LL_STICKERS, SLOT_PIECES, invert,
-                     ll_key, oll_bits, table, upow)
+from algsets import (
+    CROSS,
+    LL_STICKERS,
+    SLOT_PIECES,
+    invert,
+    ll_key,
+    oll_bits,
+    table,
+    upow,
+)
 from cube import PERM, SOLVED, apply, compose
 from pieces import ref, slots
-from steps import (METRICS, BfsStep, MacroStep, PieceCoord,
-                   TableStep, conj)
+from steps import (
+    METRICS,
+    BfsStep,
+    MacroStep,
+    PieceCoord,
+    TableStep,
+    conj,
+)
 
 ORDER = ["FR", "FL", "BL", "BR"]
-TO_FR = {"FR": [], "FL": [("y", 3)], "BL": [("y", 2)],
-         "BR": [("y", 1)]}
-TRIGGER = {"FR": ("R", 1), "FL": ("L", 3), "BL": ("L", 1),
-           "BR": ("R", 3)}
+TO_FR = {
+    "FR": [],
+    "FL": [("y", 3)],
+    "BL": [("y", 2)],
+    "BR": [("y", 1)],
+}
+TRIGGER = {
+    "FR": ("R", 1),
+    "FL": ("L", 3),
+    "BL": ("L", 1),
+    "BR": ("R", 3),
+}
 U_LAYER_CORNERS = ["UFR", "UFL", "UBL", "UBR"]
 U_LAYER_EDGES = ["UF", "UL", "UB", "UR"]
 # slot names seen after the rotation that brings a slot to FR
@@ -52,10 +74,15 @@ def pair_step(target, solved, metric="htm"):
         macros.append((conj(rot, toks), METRICS[metric](toks), node))
     cpos = U_LAYER_CORNERS + [SLOT_PIECES[s][0] for s in free]
     epos = U_LAYER_EDGES + [SLOT_PIECES[s][1] for s in free]
-    nodes = [(c, e) for p in cpos for c in slots(p)
-             for q in epos for e in slots(q)]
+    nodes = [
+        (c, e)
+        for p in cpos
+        for c in slots(p)
+        for q in epos
+        for e in slots(q)
+    ]
     goal = (ref(corner), ref(edge))
-    name = "Pair %d (%s)" % (len(solved) + 1, target)
+    name = f"Pair {len(solved) + 1} ({target})"
     return MacroStep(name, nodes, macros, goal, pieces=(corner, edge))
 
 
@@ -68,9 +95,15 @@ def oll_step(metric="htm", algs=None, name="OLL"):
         for a in range(4):
             reps.append(invert(compose(upow(a), p)))
     goal = oll_bits(SOLVED)
-    return TableStep(name, reps, oll_bits,
-                     lambda s: oll_bits(s) == goal, algs, False,
-                     metric)
+    return TableStep(
+        name,
+        reps,
+        oll_bits,
+        lambda s: oll_bits(s) == goal,
+        algs,
+        False,
+        metric,
+    )
 
 
 def pll_key(state):
@@ -87,8 +120,15 @@ def pll_step(metric="htm"):
                 q = compose(compose(upow(a), p), upow(b))
                 reps.append(invert(q))
     goal = pll_key(SOLVED)
-    return TableStep("PLL", reps, pll_key,
-                     lambda s: pll_key(s) == goal, algs, True, metric)
+    return TableStep(
+        "PLL",
+        reps,
+        pll_key,
+        lambda s: pll_key(s) == goal,
+        algs,
+        True,
+        metric,
+    )
 
 
 def steps(metric="htm"):
@@ -104,6 +144,10 @@ if __name__ == "__main__":
     for st in steps():
         s = st.summary()
         total += s["worst"]
-        print(s["name"], s["worst"], round(s["mean"], 3),
-              len(st.costs()))
+        print(
+            s["name"],
+            s["worst"],
+            round(s["mean"], 3),
+            len(st.costs()),
+        )
     print("total", total)

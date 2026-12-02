@@ -60,30 +60,46 @@ class EOCoord:
 
 def block222(metric="htm"):
     coords = [PieceCoord(p) for p in BLOCK222]
-    return BfsStep("2x2x2 block", coords, "U D L R F B",
-                   [[c.home() for c in coords]], metric)
+    return BfsStep(
+        "2x2x2 block",
+        coords,
+        "U D L R F B",
+        [[c.home() for c in coords]],
+        metric,
+    )
 
 
 def block223(metric="htm"):
     coords = [PieceCoord(p) for p in BLOCK223]
-    st = BfsStep("2x2x3 block", coords, "R U F",
-                 [[c.home() for c in coords]], metric)
+    st = BfsStep(
+        "2x2x3 block",
+        coords,
+        "R U F",
+        [[c.home() for c in coords]],
+        metric,
+    )
     assert len(st.costs()) == 21 * 18 * 16
     return st
 
 
 def eo_step(metric="htm"):
     coords = [EOCoord()] + [PieceCoord(p) for p in BLOCK223]
-    st = BfsStep("Edge orientation", coords, "R U F",
-                 [[c.home() for c in coords]], metric)
+    st = BfsStep(
+        "Edge orientation",
+        coords,
+        "R U F",
+        [[c.home() for c in coords]],
+        metric,
+    )
     rest = [c.home() for c in coords[1:]]
     free = [EDGES.index(e) for e in FREE_EDGES]
     inputs = []
     for mask in range(1 << len(free)):
-        if bin(mask).count("1") % 2:
+        if mask.bit_count() % 2:
             continue
-        bits = sum(1 << free[k] for k in range(len(free))
-                   if mask >> k & 1)
+        bits = sum(
+            1 << free[k] for k in range(len(free)) if mask >> k & 1
+        )
         inputs.append(st.space.encode([bits] + rest))
     st.costs(inputs)
     return st
@@ -91,8 +107,13 @@ def eo_step(metric="htm"):
 
 def f2l_ru(metric="htm"):
     coords = [PieceCoord(p) for p in F2L_RU]
-    st = BfsStep("F2L in <R,U>", coords, "R U",
-                 [[c.home() for c in coords]], metric)
+    st = BfsStep(
+        "F2L in <R,U>",
+        coords,
+        "R U",
+        [[c.home() for c in coords]],
+        metric,
+    )
     assert len(st.costs()) == 6 * 5 * 9 * 7 * 6 * 5
     return st
 
@@ -109,19 +130,33 @@ def ocll_step(metric="htm"):
         p = apply(SOLVED, toks)
         for a in range(4):
             reps.append(invert(compose(upow(a), p)))
-    return TableStep("OCLL", reps, oll_bits,
-                     lambda s: oll_bits(s) == oriented, algs, False,
-                     metric)
+    return TableStep(
+        "OCLL",
+        reps,
+        oll_bits,
+        lambda s: oll_bits(s) == oriented,
+        algs,
+        False,
+        metric,
+    )
 
 
 def edges_oriented(state):
-    return all(GEOM[state[ref(e)]][1] == (0, 1, 0)
-               for e in ["UF", "UL", "UB", "UR"])
+    return all(
+        GEOM[state[ref(e)]][1] == (0, 1, 0)
+        for e in ["UF", "UL", "UB", "UR"]
+    )
 
 
 def steps(metric="htm"):
-    return [block222(metric), block223(metric), eo_step(metric),
-            f2l_ru(metric), ocll_step(metric), pll_step(metric)]
+    return [
+        block222(metric),
+        block223(metric),
+        eo_step(metric),
+        f2l_ru(metric),
+        ocll_step(metric),
+        pll_step(metric),
+    ]
 
 
 if __name__ == "__main__":
@@ -129,6 +164,10 @@ if __name__ == "__main__":
     for st in steps():
         s = st.summary()
         total += s["worst"]
-        print(s["name"], s["worst"], round(s["mean"], 3),
-              len(st.costs()))
+        print(
+            s["name"],
+            s["worst"],
+            round(s["mean"], 3),
+            len(st.costs()),
+        )
     print("total", total)

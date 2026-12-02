@@ -10,7 +10,7 @@ import heapq
 
 import numpy as np
 
-from bfs import Space, UNSEEN, descend, move_list, piece_table
+from bfs import UNSEEN, Space, descend, move_list, piece_table
 from cube import SOLVED, apply, compose, inverse
 from pieces import CORNER_SLOTS, EDGE_SLOTS, htm, ref, stm
 
@@ -47,9 +47,12 @@ class Step:
 
     def summary(self):
         vals = np.array(list(self.costs().values()))
-        return {"name": self.name, "worst": int(vals.max()),
-                "mean": float(vals.mean()),
-                "hist": np.bincount(vals).tolist()}
+        return {
+            "name": self.name,
+            "worst": int(vals.max()),
+            "mean": float(vals.mean()),
+            "hist": np.bincount(vals).tolist(),
+        }
 
     def worst_sub(self, accept=None):
         best = None
@@ -62,14 +65,16 @@ class Step:
 
 
 class BfsStep(Step):
-    def __init__(self, name, coords, spec, goals, metric="htm",
-                 cost=None):
+    def __init__(
+        self, name, coords, spec, goals, metric="htm", cost=None
+    ):
         self.name = name
         self.coords = coords
         self.moves = move_list(spec)
         weigh = METRICS[metric]
-        self.mcost = [cost(m) if cost else weigh([m])
-                      for m in self.moves]
+        self.mcost = [
+            cost(m) if cost else weigh([m]) for m in self.moves
+        ]
         tables = [c.table(self.moves) for c in coords]
         self.space = Space(tables, self.mcost)
         self.goal_indices = [self.space.encode(g) for g in goals]
@@ -92,8 +97,9 @@ class BfsStep(Step):
             idx = np.flatnonzero(self.dist != UNSEEN)
             if inputs is not None:
                 idx = np.array(inputs)
-            self._costs = dict(zip(idx.tolist(),
-                                   self.dist[idx].tolist()))
+            self._costs = dict(
+                zip(idx.tolist(), self.dist[idx].tolist())
+            )
         return self._costs
 
 
@@ -134,9 +140,11 @@ class MacroStep(Step):
                     continue
                 new = self.act(node, i)
                 if new not in seen:
-                    heapq.heappush(heap, (c + mc, len(path) + 1, new,
-                                          path + (i,)))
-        raise ValueError("unreachable %r" % (start,))
+                    heapq.heappush(
+                        heap,
+                        (c + mc, len(path) + 1, new, path + (i,)),
+                    )
+        raise ValueError(f"unreachable {start!r}")
 
     def solve_sub(self, node):
         _, path = self.path(node)
@@ -163,8 +171,9 @@ class TableStep(Step):
                 for b in range(4 if post else 1):
                     tail = [("U", b)] if b else []
                     seq = pre + toks + tail
-                    self.options.append((weigh(seq), seq,
-                                         apply(SOLVED, seq)))
+                    self.options.append(
+                        (weigh(seq), seq, apply(SOLVED, seq))
+                    )
         self.options.append((0, [], SOLVED))
         for b in range(1, 4 if post else 1):
             seq = [("U", b)]

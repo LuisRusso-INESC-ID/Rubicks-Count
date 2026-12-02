@@ -11,10 +11,12 @@ from cube import SOLVED, apply
 
 class TestTables(unittest.TestCase):
     def test_case_counts(self):
-        sizes = {k: len(table(k)) for k in
-                 ("f2l", "oll", "pll", "cmll")}
-        self.assertEqual(sizes, {"f2l": 41, "oll": 57, "pll": 21,
-                                 "cmll": 43})
+        sizes = {
+            k: len(table(k)) for k in ("f2l", "oll", "pll", "cmll")
+        }
+        self.assertEqual(
+            sizes, {"f2l": 41, "oll": 57, "pll": 21, "cmll": 43}
+        )
 
     def test_stored_algs_have_no_rotation_inside(self):
         for kind in ("f2l", "oll", "pll", "cmll"):
@@ -30,10 +32,12 @@ class TestCounts(unittest.TestCase):
         self.assertAlmostEqual(s["mean"], 5.812058, places=5)
 
     def test_totals(self):
-        self.assertEqual(sum(st.summary()["worst"]
-                             for st in cfop.steps()), 87)
-        self.assertEqual(sum(st.summary()["worst"]
-                             for st in petrus.steps()), 73)
+        self.assertEqual(
+            sum(st.summary()["worst"] for st in cfop.steps()), 87
+        )
+        self.assertEqual(
+            sum(st.summary()["worst"] for st in petrus.steps()), 73
+        )
         self.assertEqual(roux.summary("htm")[2], 78)
         self.assertEqual(roux.summary("stm")[2], 65)
 

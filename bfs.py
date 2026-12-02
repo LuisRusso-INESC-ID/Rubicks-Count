@@ -21,8 +21,10 @@ def move_list(spec):
 
 def piece_table(moves, alphabet):
     idx = {s: i for i, s in enumerate(alphabet)}
-    return np.array([[idx[PERM[mv][s]] for s in alphabet]
-                     for mv in moves], dtype=np.int64)
+    return np.array(
+        [[idx[PERM[mv][s]] for s in alphabet] for mv in moves],
+        dtype=np.int64,
+    )
 
 
 class Space:
@@ -34,12 +36,14 @@ class Space:
         self.n = int(np.prod(self.sizes))
 
     def encode(self, digits):
-        return int(sum(int(d) * int(s)
-                       for d, s in zip(digits, self.strides)))
+        return int(
+            sum(int(d) * int(s) for d, s in zip(digits, self.strides))
+        )
 
     def decode(self, index):
-        return [index // s % n for s, n in zip(self.strides,
-                                                self.sizes)]
+        return [
+            index // s % n for s, n in zip(self.strides, self.sizes)
+        ]
 
     def step(self, index, m):
         digs = self.decode(index)
@@ -55,7 +59,7 @@ class Space:
         while d <= top:
             front = np.flatnonzero(dist == d)
             for lo in range(0, len(front), CHUNK):
-                part = front[lo:lo + CHUNK]
+                part = front[lo : lo + CHUNK]
                 for m, c in enumerate(self.costs):
                     new = self.step(part, m)
                     mask = dist[new] > d + c
@@ -84,8 +88,12 @@ def descend(space, dist, index):
 def stats(dist):
     ok = dist[dist != UNSEEN]
     hist = np.bincount(ok)
-    return {"states": int(ok.size), "max": int(ok.max()),
-            "mean": float(ok.mean()), "hist": hist.tolist()}
+    return {
+        "states": int(ok.size),
+        "max": int(ok.max()),
+        "mean": float(ok.mean()),
+        "hist": hist.tolist(),
+    }
 
 
 def alg_moves(alg, moves):

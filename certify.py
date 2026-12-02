@@ -26,8 +26,13 @@ def backwards(steps, picks, s=SOLVED):
 def simple(name, steps, metric="htm"):
     picks = [st.worst_sub() for st in steps]
     s = backwards(steps, picks)
-    return finish(name, steps, s, metric,
-                  sum(st.cost(p) for st, p in zip(steps, picks)))
+    return finish(
+        name,
+        steps,
+        s,
+        metric,
+        sum(st.cost(p) for st, p in zip(steps, picks)),
+    )
 
 
 def finish(name, steps, s, metric, want):
@@ -42,8 +47,13 @@ def finish(name, steps, s, metric, want):
     assert state == SOLVED, name
     total = sum(r[1] for r in rows)
     assert total == want, (name, total, want)
-    return {"method": name, "metric": metric, "state": s,
-            "rows": rows, "total": total}
+    return {
+        "method": name,
+        "metric": metric,
+        "state": s,
+        "rows": rows,
+        "total": total,
+    }
 
 
 def roux_cert(metric="htm"):
@@ -55,8 +65,7 @@ def roux_cert(metric="htm"):
     ends = roux.cmll_end_offsets(cm)
     best = None
     for key, cost in cm.costs().items():
-        loc = roux.U_CORNER_SLOTS.index(
-            roux.u_corner_slot(ends[key]))
+        loc = roux.U_CORNER_SLOTS.index(roux.u_corner_slot(ends[key]))
         sel = np.flatnonzero(u_digit == loc)
         j = sel[np.argmax(total[sel])]
         cand = (cost + int(total[j]), key, int(idx[j]))
@@ -74,20 +83,24 @@ def roux_cert(metric="htm"):
             i = int(sub.space.step(i, sub.moves.index(mv)))
     s = apply(s, inverse(seqs))
     assert a.sub(s) == lidx
-    s = backwards([fb, sb, cm],
-                  [fb.worst_sub(), sb.worst_sub(), ckey], s)
+    s = backwards(
+        [fb, sb, cm], [fb.worst_sub(), sb.worst_sub(), ckey], s
+    )
     want = fb.summary()["worst"] + sb.summary()["worst"] + best[0]
     return finish("Roux", st, s, metric, want)
 
 
 def all_certificates():
-    return [simple("CFOP", cfop.steps()),
-            simple("Petrus", petrus.steps()),
-            roux_cert("htm"), roux_cert("stm")]
+    return [
+        simple("CFOP", cfop.steps()),
+        simple("Petrus", petrus.steps()),
+        roux_cert("htm"),
+        roux_cert("stm"),
+    ]
 
 
 if __name__ == "__main__":
     for cert in all_certificates():
         print(cert["method"], cert["metric"], cert["total"])
         for name, cost, seq in cert["rows"]:
-            print("  %-26s %2d  %s" % (name, cost, fmt(seq)))
+            print(f"  {name:<26} {cost:2d}  {fmt(seq)}")

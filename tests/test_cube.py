@@ -1,8 +1,16 @@
 import os
 import unittest
 
-from cube import (SOLVED, ROTATIONS, apply, from_miup, inverse,
-                  miup, mirror, parse)
+from cube import (
+    ROTATIONS,
+    SOLVED,
+    apply,
+    from_miup,
+    inverse,
+    mirror,
+    miup,
+    parse,
+)
 
 HERE = os.path.dirname(__file__)
 
@@ -28,8 +36,9 @@ class TestCube(unittest.TestCase):
 
     def test_orders(self):
         for m in "ULFRBDMESrludfbxyz":
-            self.assertEqual(apply(SOLVED, m + " " + m + "2 " + m),
-                             SOLVED)
+            self.assertEqual(
+                apply(SOLVED, m + " " + m + "2 " + m), SOLVED
+            )
 
     def test_inverse_and_mirror(self):
         alg = "R U R' U' r' F R F' M2 y"
@@ -43,8 +52,7 @@ class TestCube(unittest.TestCase):
 
     def test_wide_and_slice(self):
         self.assertEqual(apply(SOLVED, "r"), apply(SOLVED, "R M'"))
-        self.assertEqual(apply(SOLVED, "x"),
-                         apply(SOLVED, "R M' L'"))
+        self.assertEqual(apply(SOLVED, "x"), apply(SOLVED, "R M' L'"))
 
 
 if __name__ == "__main__":
