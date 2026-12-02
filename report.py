@@ -327,21 +327,26 @@ def certificates(out):
             % (cert["method"], cert["total"], metric)
         )
         parts.append(
-            "\\begin{center}\\cubeflat[scale=1.8]{%s}"
-            "\\end{center}" % colors(cert["state"])
+            "\\noindent\\begin{tabular}"
+            "{@{}m{4.1cm}@{\\hspace{12pt}}L{12.3cm}@{}}"
         )
         parts.append(
-            "\\noindent Scramble (%d moves): "
-            "{\\footnotesize\\texttt{%s}}\n"
-            % (htm(scramble), fmt(scramble))
+            "\\cubeflat[scale=1.8]{%%\n%s} &" % colors(cert["state"])
         )
-        parts.append("\\begin{longtable}{@{}lrp{8.4cm}@{}}")
+        parts.append(
+            "Scramble (%d moves):\n{\\small\\texttt{%s}}\\par"
+            "\\medskip" % (htm(scramble), fmt(scramble))
+        )
+        parts.append(
+            "\\begin{tabularx}{\\linewidth}"
+            "{@{}lr>{\\raggedright\\arraybackslash}X@{}}"
+        )
         for name, cost, seq in cert["rows"]:
             parts.append(
-                "%s & %d & \\footnotesize\\texttt{%s} \\\\"
+                "%s & %d & \\small\\texttt{%s} \\\\"
                 % (tex_name(name), cost, fmt(algsets.clean(seq)))
             )
-        parts.append("\\end{longtable}\n")
+        parts.append("\\end{tabularx}\n\\end{tabular}\n")
     write(out, "certificates.tex", "\n".join(parts))
 
 
