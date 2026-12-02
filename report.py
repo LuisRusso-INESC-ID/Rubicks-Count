@@ -75,7 +75,7 @@ COLS = 3
 ALG_COL = "m{2.1cm}@{\\hspace{5pt}}L{3.05cm}"
 
 
-def longtable(rows, prefix):
+def longtable(rows, prefix, numbers=None):
     spec = "%\n@{\\hspace{10pt}}".join([ALG_COL] * COLS)
     out = ["\\begin{longtable}{@{}%s@{}}" % spec]
     for i in range(0, len(rows), COLS):
@@ -85,10 +85,11 @@ def longtable(rows, prefix):
                 cells.append("&")
                 continue
             pic, alg, n = rows[j]
+            num = numbers[j] if numbers else j + 1
             cells.append(
                 "%s &\n\\textbf{%s%d}\\hfill %d move%s\\newline\n"
                 "\\small %s"
-                % (pic, prefix, j + 1, n, "s" * (n != 1), alg)
+                % (pic, prefix, num, n, "s" * (n != 1), alg)
             )
         out.append(" &\n".join(cells) + " \\\\ \\addlinespace[7pt]")
     out.append("\\end{longtable}")
@@ -99,10 +100,68 @@ def cmll_solved(case):
     return roux.corners_key(case) in roux.SOLVED_CORNERS
 
 
+def case_costs(st, inputs=None):
+    """Sub-states the step meets, and their costs, as arrays."""
+    if inputs is None:
+        costs = st.costs()
+        idx = np.array(sorted(costs))
+        return idx, np.array([costs[i] for i in idx])
+    idx = np.sort(np.asarray(inputs))
+    return idx, st.dist[idx].astype(int)
+
+
+def goal_pool():
+    """Solved and the states a few M2, U and L turns from it."""
+    pool, front = [SOLVED], [SOLVED]
+    moves = [("M", 2)] + [(f, k) for f in "UL" for k in (1, 2, 3)]
+    for _ in range(4):
+        front = [apply(s, [m]) for s in front for m in moves]
+        pool += front
+    return pool
+
+
+def end_of(st, i, seq):
+    for mv in seq:
+        if mv in st.moves:
+            i = int(st.space.step(i, st.moves.index(mv)))
+    return i
+
+
+def examples(st, idx, cost, keep):
+    """One case of each length, built backwards from a goal."""
+    goals = {}
+    for t in goal_pool():
+        try:
+            goals.setdefault(st.sub(t), t)
+        except ValueError:
+            continue
+    rows, lengths = [], []
+    for k in range(1, int(cost.max()) + 1):
+        for i in idx[cost == k][:5000].tolist():
+            seq = st.solve_sub(i)
+            t = goals.get(end_of(st, i, seq), SOLVED)
+            turns = [m for m in seq if m[0] not in "xyz"]
+            case = apply(t, inverse(turns))
+            if st.sub(case) != i:
+                continue
+            assert htm(seq) == k
+            pic = "\\cubeflat[scale=.92]{%%\n%s}" % paint(case, keep)
+            rows.append((pic, tt(seq), k))
+            lengths.append(k)
+            break
+    assert lengths == sorted(set(cost[cost > 0].tolist())), st.name
+    return rows, lengths
+
+
+def num(n):
+    return f"{n:,}".replace(",", "\\,")
+
+
 def cross_tables(out):
     """Placements per length, and one example of each length."""
     st = cfop.cross_step()
-    hist = st.summary()["hist"]
+    idx, cost = case_costs(st)
+    hist = np.bincount(cost).tolist()
     lines = [
         "\\begin{tabular}{@{}l%s@{}}" % ("r" * len(hist)),
         "\\toprule",
@@ -110,28 +169,100 @@ def cross_tables(out):
         + " & ".join(str(k) for k in range(len(hist)))
         + " \\\\",
         "\\midrule",
-        "Placements & "
-        + " & ".join(f"{n:,}".replace(",", "\\,") for n in hist)
-        + " \\\\",
+        "Placements & " + " & ".join(num(n) for n in hist) + " \\\\",
         "\\bottomrule",
         "\\end{tabular}",
     ]
     write(out, "cross-hist.tex", "\n".join(lines) + "\n")
-    rows = []
-    for k in range(1, len(hist)):
-        idx = int(np.flatnonzero(st.dist == k)[0])
-        seq = st.solve_sub(idx)
-        case = apply(SOLVED, inverse(seq))
-        assert st.sub(case) == idx and htm(seq) == k
-        pic = "\\cubeflat[scale=.92]{%%\n%s}" % paint(
-            case, CROSS + CENTRES
+    rows, lengths = examples(st, idx, cost, CROSS + CENTRES)
+    write(out, "algs-cross.tex", longtable(rows, "X", lengths))
+
+
+def hist_table(columns):
+    """Cases per length: one column per step."""
+    hists = [np.bincount(cost).tolist() for _, cost in columns]
+    top = max(len(h) for h in hists)
+    lines = [
+        "\\begin{tabular}{@{}r%s@{}}" % ("r" * len(columns)),
+        "\\toprule",
+        "Moves & "
+        + " & ".join(title for title, _ in columns)
+        + " \\\\",
+        "\\midrule",
+    ]
+    for k in range(top):
+        cells = [
+            num(h[k]) if k < len(h) and h[k] else "" for h in hists
+        ]
+        lines.append("%d & %s \\\\" % (k, " & ".join(cells)))
+    lines.append("\\midrule")
+    lines.append(
+        "Total & " + " & ".join(num(sum(h)) for h in hists) + " \\\\"
+    )
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    return "\n".join(lines) + "\n"
+
+
+def intuitive_tables(out, name, specs):
+    """specs: (step, inputs, pieces shown, letter, column title)."""
+    columns = []
+    for st, inputs, keep, letter, title in specs:
+        idx, cost = case_costs(st, inputs)
+        columns.append((title, cost))
+        rows, lengths = examples(st, idx, cost, keep + CENTRES)
+        write(
+            out,
+            "algs-%s-%s.tex" % (name, letter.lower()),
+            longtable(rows, letter, lengths),
         )
-        rows.append((pic, tt(seq), k))
-    write(out, "algs-cross.tex", longtable(rows, "X"))
+    write(out, "hist-%s.tex" % name, hist_table(columns))
+
+
+def petrus_tables(out):
+    a, b, eo, ru = petrus.steps()[:4]
+    block = petrus.BLOCK222 + petrus.BLOCK223
+    edges = [e for e in EDGES if e not in block]
+    intuitive_tables(
+        out,
+        "petrus",
+        [
+            (
+                a,
+                None,
+                petrus.BLOCK222,
+                "A",
+                "$2{\\times}2{\\times}2$",
+            ),
+            (b, None, block, "B", "$2{\\times}2{\\times}3$"),
+            (eo, None, block + edges, "E", "EO"),
+            (ru, None, block + petrus.F2L_RU, "T", "F2L"),
+        ],
+    )
+
+
+def roux_tables(out):
+    fb, sb = roux.steps("htm")[:2]
+    a, b, c = roux.lse_steps("htm")
+    after_a = np.intersect1d(a.reach, np.flatnonzero(a.dist == 0))
+    after_b = np.intersect1d(b.reach, np.flatnonzero(b.dist == 0))
+    everything = CORNERS + EDGES
+    intuitive_tables(
+        out,
+        "roux",
+        [
+            (fb, None, roux.FB, "L", "First"),
+            (sb, None, roux.FB + roux.SB, "R", "Second"),
+            (a, a.reach, everything, "M", "4a"),
+            (b, after_a, everything, "N", "4b"),
+            (c, after_b, everything, "Q", "4c"),
+        ],
+    )
 
 
 def alg_tables(out):
     cross_tables(out)
+    petrus_tables(out)
+    roux_tables(out)
     f2l_keep = CROSS + SLOTS + CENTRES
     write(
         out,
