@@ -1,3 +1,4 @@
+import os
 import unittest
 
 import certify
@@ -8,6 +9,7 @@ import petrus
 import report
 import roux
 import solver
+import web
 from algsets import table
 from cube import SOLVED, apply
 
@@ -80,6 +82,14 @@ class TestDiagrams(unittest.TestCase):
     def test_short_lines(self):
         for line in diagrams.sty().splitlines():
             self.assertLessEqual(len(line), 70, line)
+
+    def test_web_page(self):
+        page = web.page()
+        for line in page.splitlines():
+            self.assertLessEqual(len(line), 70, line)
+        self.assertNotIn("__DATA__", page)
+        with open(os.path.join(web.HERE, "web", "index.html")) as f:
+            self.assertEqual(f.read(), page)
 
 
 if __name__ == "__main__":

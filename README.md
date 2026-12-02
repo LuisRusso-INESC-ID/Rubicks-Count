@@ -33,6 +33,8 @@ a scramble that needs exactly the worst case, and a short
 - `diagrams.py`: the TikZ package `cubedraw.sty` (the
   rectangular picture)
 - `report.py`: writes the generated parts of the paper
+- `web.py`: writes `web/index.html` from `web_template.html`, the
+  cube picture as a page: press a centre to turn its face
 
 ## Usage
 
@@ -41,6 +43,7 @@ Needs Python 3 and NumPy.
     make test                 # unit tests, about 40 s
     make paper PAPER=../paper # cubedraw.sty and gen/*.tex
     make neutral              # neutral.json, about 11 minutes
+    make web                  # web/index.html, the playable cube
 
 `python3 cfop.py`, `petrus.py` and `roux.py` print the counts of
 each step; `python3 certify.py` prints the certificates.

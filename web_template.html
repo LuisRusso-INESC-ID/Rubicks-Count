@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Count cube</title>
+<style>
+/* VOICE everyday: a toy beside a paper
+   IDEA the printed net of the paper, made live
+   PICTURE the rectangular cube picture, large; centres are buttons
+   COLOUR white ground (night #131313), black frame, cube colours
+   TYPE the system sans, 800 for the title
+   LAYOUT title, picture, controls, moves; one column at any width */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#131313);
+  --ink:light-dark(#111111,#ececec);
+  --soft:light-dark(#5b5b5b,#a8a8a8);
+  --line:light-dark(#d9d9d9,#3a3a3a);
+  --panel:light-dark(#f4f4f4,#1d1d1d);
+  --accent:#0045ad}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);
+  font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;
+  padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
+  letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+.lead{color:var(--soft);margin:0 0 20px;max-width:62ch}
+.cube{width:100%;height:auto;display:block;
+  touch-action:manipulation;user-select:none}
+.cube path,.cube circle{stroke:#000;stroke-width:.035}
+.cube .frame{stroke:none}
+.cube .centre{cursor:pointer;outline:none;
+  -webkit-tap-highlight-color:transparent}
+.cube .centre:hover{filter:brightness(1.15)}
+.cube .centre:focus:not(:focus-visible){stroke:#000}
+.cube .centre:focus-visible{stroke:var(--accent);stroke-width:.1}
+.cube .cut{stroke:#000;stroke-width:.07;pointer-events:none}
+.cube text.small{font-size:.5px}
+.cube text.prime.small{font-size:.85px}
+.cube text.prime.big{font-size:1.1px}
+.cube text{font:800 .62px system-ui,sans-serif;
+  pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.flash{animation:flash .28s ease-out}
+@keyframes flash{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  margin:20px 0 12px}
+button{font:600 16px system-ui,sans-serif;min-height:44px;
+  padding:0 16px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible{outline:3px solid var(--accent);
+  outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.faces button{min-width:52px;padding:0 10px}
+.status{margin-left:auto;font-weight:600;white-space:nowrap}
+.moves{background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:12px 14px;min-height:52px;
+  font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;
+  overflow-wrap:anywhere}
+.moves:empty::before{content:"No moves yet.";color:var(--soft);
+  font-family:system-ui,sans-serif}
+.help{color:var(--soft);font-size:14px;margin-top:14px}
+kbd{font:13px ui-monospace,Menlo,monospace;padding:1px 5px;
+  border:1px solid var(--line);border-radius:4px}
+.current{border:2px solid var(--ink);border-radius:10px;
+  padding:12px 14px;margin:0 0 12px}
+.current code{font:15px ui-monospace,Menlo,Consolas,monospace;
+  margin-left:8px;overflow-wrap:anywhere}
+.current .bar{margin:10px 0 0}
+.cases{margin-top:36px;border-top:1px solid var(--line);
+  padding-top:8px}
+h2{font-size:26px;line-height:1.1;margin:18px 0 6px}
+h3{font-size:17px;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:56px;padding:0 8px;font-size:15px}
+@media(max-width:600px){.status{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Rubik's Count cube</h1>
+<p class="lead">The picture of the paper, playable.  Each centre is
+split in two: press its left half (the face letter) to turn the
+face clockwise, and its right half (the prime) to turn it
+counterclockwise.</p>
+<svg class="cube" id="cube" role="group"
+  aria-label="Cube picture; the centres turn their faces"></svg>
+<div class="bar faces" id="faces"></div>
+<div class="bar">
+  <button id="undo" type="button">Undo</button>
+  <button id="scramble" type="button">Scramble</button>
+  <button id="reset" type="button">Reset</button>
+  <span class="status" id="status" aria-live="polite"></span>
+</div>
+<div class="current" id="current" hidden>
+  <div><strong id="case-name"></strong>
+  <code id="case-alg"></code></div>
+  <div class="bar">
+    <button id="apply" type="button">Apply algorithm</button>
+    <button id="again" type="button">Load again</button>
+  </div>
+</div>
+<div class="moves" id="moves"></div>
+<p class="help">Keys: <kbd>U</kbd> <kbd>L</kbd> <kbd>F</kbd>
+<kbd>R</kbd> <kbd>B</kbd> <kbd>D</kbd> turn a face clockwise,
+with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
+undoes.  Moves are in Singmaster's notation.</p>
+<section class="cases">
+<h2>Cases from the paper</h2>
+<p class="lead">Every entry of the appendix tables of the paper.
+Press one to load its case, with the stickers that do not matter
+in grey; the grey stickers move with their pieces.  Then apply its
+algorithm, or try your own moves.  The status says done when every
+coloured sticker matches its centre; Roux solves the centres of the
+M slice last, so its blocks and its LSE steps 4a and 4b may end
+with those centres still turned.</p>
+<div id="groups"></div>
+</section>
+</main>
+<script>
+{
+const D =
+__DATA__
+;
+const NS = "http://www.w3.org/2000/svg";
+const FACES = "ULFRBD";
+const svg = document.getElementById("cube");
+const movesEl = document.getElementById("moves");
+const statusEl = document.getElementById("status");
+let state = [...Array(54).keys()];
+let paint = D.solved.split("");
+let hist = [];
+let current = null;
+let playing = false;
+
+const P = ([x, y]) => [x, -y];
+const fmt = (p) => p.map((v) => +v.toFixed(3)).join(" ");
+const unit = (a, b) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const n = Math.hypot(dx, dy);
+  return [dx / n, dy / n];
+};
+
+function pathOf(poly) {
+  const pts = poly.map(([x, y, r]) => [...P([x, y]), r]);
+  const n = pts.length;
+  let d = "";
+  pts.forEach((v, i) => {
+    const r = v[2];
+    if (!r) {
+      d += (i ? " L " : "M ") + fmt(v.slice(0, 2));
+      return;
+    }
+    const a = unit(v, pts[(i + n - 1) % n]);
+    const b = unit(v, pts[(i + 1) % n]);
+    const pin = [v[0] + r * a[0], v[1] + r * a[1]];
+    const pout = [v[0] + r * b[0], v[1] + r * b[1]];
+    const c = [v[0] + r * (a[0] + b[0]), v[1] + r * (a[1] + b[1])];
+    const cross = (pin[0] - c[0]) * (pout[1] - c[1])
+      - (pin[1] - c[1]) * (pout[0] - c[0]);
+    d += (i ? " L " : "M ") + fmt(pin)
+      + ` A ${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ` + fmt(pout);
+  });
+  return d + " Z";
+}
+
+function element(shape) {
+  if (shape.c) {
+    const [x, y, r] = shape.c;
+    const e = document.createElementNS(NS, "circle");
+    e.setAttribute("cx", x);
+    e.setAttribute("cy", -y);
+    e.setAttribute("r", r);
+    return e;
+  }
+  const e = document.createElementNS(NS, "path");
+  e.setAttribute("d", pathOf(shape));
+  return e;
+}
+
+const xs = D.frame.map((p) => p[0]);
+const ys = D.frame.map((p) => -p[1]);
+const x0 = Math.min(...xs), y0 = Math.min(...ys);
+svg.setAttribute("viewBox", [x0, y0, Math.max(...xs) - x0,
+  Math.max(...ys) - y0].join(" "));
+const back = element(D.frame);
+back.setAttribute("class", "frame");
+back.setAttribute("fill", "#000");
+svg.append(back);
+
+const slots = [];
+D.shapes.forEach((shapes, s) => {
+  slots[s] = shapes.map((sh) => {
+    const e = element(sh);
+    svg.append(e);
+    return e;
+  });
+});
+
+function bounds(shape) {
+  if (shape.c) {
+    const [x, y, r] = shape.c;
+    return [x - r, -y - r, x + r, -y + r];
+  }
+  const xs = shape.map((p) => p[0]), ys = shape.map((p) => -p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs),
+    Math.max(...ys)];
+}
+
+function clipRect(id, x, y, w, h) {
+  const c = document.createElementNS(NS, "clipPath");
+  c.id = id;
+  const r = document.createElementNS(NS, "rect");
+  for (const [k, v] of Object.entries({x, y, width: w, height: h})) {
+    r.setAttribute(k, v);
+  }
+  c.append(r);
+  defs.append(c);
+}
+
+function button(e, f, prime) {
+  e.classList.add("centre");
+  e.setAttribute("tabindex", "0");
+  e.setAttribute("role", "button");
+  e.setAttribute("aria-label", `Turn ${f} `
+    + (prime ? "counterclockwise" : "clockwise"));
+  e.addEventListener("click", (ev) => {
+    if (ev.detail) e.blur();
+    turn(f, prime);
+  });
+  e.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      turn(f, prime);
+    }
+  });
+}
+
+function text(x, y, s, cls) {
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x);
+  t.setAttribute("y", y);
+  t.setAttribute("class", cls);
+  t.textContent = s;
+  svg.append(t);
+  return t;
+}
+
+const defs = document.createElementNS(NS, "defs");
+svg.prepend(defs);
+const labels = {};
+for (const f of FACES) {
+  const s = FACES.indexOf(f) * 9 + 4;
+  const shape = D.shapes[s][0];
+  const [bx0, by0, bx1, by1] = bounds(shape);
+  const cx = D.labels[f][0], cy = -D.labels[f][1];
+  const h = by1 - by0 + 2;
+  clipRect(`l${f}`, bx0 - 1, by0 - 1, cx - bx0 + 1, h);
+  clipRect(`r${f}`, cx, by0 - 1, bx1 - cx + 1, h);
+  const left = slots[s][0];
+  const right = left.cloneNode();
+  left.after(right);
+  left.setAttribute("clip-path", `url(#l${f})`);
+  right.setAttribute("clip-path", `url(#r${f})`);
+  slots[s] = [left, right];
+  button(left, f, false);
+  button(right, f, true);
+  const cut = document.createElementNS(NS, "line");
+  for (const [k, v] of Object.entries({x1: cx, x2: cx, y1: by0,
+    y2: by1, class: "cut"})) {
+    cut.setAttribute(k, v);
+  }
+  svg.append(cut);
+  const small = !!shape.c;
+  const dx = small ? 0.22 : Math.min(1.2, (cx - bx0) / 2);
+  const size = small ? "small" : "big";
+  labels[f] = [text(cx - dx, cy, f, size),
+    text(cx + dx, cy + (small ? 0.2 : 0.26), "\u2032",
+      `prime ${size}`)];
+}
+
+function colours() {
+  const col = [];
+  state.forEach((slot, i) => { col[slot] = paint[i]; });
+  return col;
+}
+
+function done(col) {
+  const home = [];
+  state.forEach((slot, i) => { home[slot] = D.solved[i]; });
+  return col.every((c, s) => c === "X"
+    || c === home[Math.floor(s / 9) * 9 + 4]);
+}
+
+function render(moved) {
+  const col = colours();
+  slots.forEach((els, s) => {
+    for (const e of els) {
+      e.setAttribute("fill", D.colours[col[s]]);
+      if (moved) {
+        e.classList.remove("flash");
+        void e.getBoundingClientRect();
+        e.classList.add("flash");
+      }
+    }
+  });
+  for (const f of FACES) {
+    const c = col[FACES.indexOf(f) * 9 + 4];
+    for (const l of labels[f]) {
+      l.setAttribute("fill", "WYX".includes(c) ? "#000" : "#fff");
+    }
+  }
+  movesEl.textContent = hist.join(" ");
+  const n = hist.length;
+  const count = `${n} move${n === 1 ? "" : "s"}`;
+  statusEl.textContent = done(col)
+    ? (current ? `Done, ${count}` : "Solved") : count;
+  document.getElementById("undo").disabled = !n || playing;
+}
+
+function parse(tok) {
+  const k = tok.endsWith("'") ? 3 : tok.endsWith("2") ? 2 : 1;
+  return [tok[0], k];
+}
+
+function turnBy(m, k) {
+  const p = D.perms[m];
+  for (let i = 0; i < k; i++) state = state.map((s) => p[s]);
+}
+
+function play(tok) {
+  const [m, k] = parse(tok);
+  turnBy(m, k);
+  hist.push(tok);
+  render(true);
+}
+
+function turn(f, prime) {
+  if (!playing) play(f + (prime ? "'" : ""));
+}
+
+function undo() {
+  const tok = hist.pop();
+  if (!tok || playing) return;
+  const [m, k] = parse(tok);
+  turnBy(m, 4 - k);
+  render(true);
+}
+
+function scramble() {
+  let last = "";
+  for (let i = 0; i < 25; i++) {
+    let f;
+    do {
+      f = FACES[Math.floor(Math.random() * 6)];
+    } while (f === last);
+    last = f;
+    turn(f, Math.random() < 0.5);
+  }
+}
+
+const caseEl = document.getElementById("current");
+const caseName = document.getElementById("case-name");
+const caseAlg = document.getElementById("case-alg");
+
+function load(c) {
+  if (playing) return;
+  current = c;
+  state = c.pos.slice();
+  paint = c.col.split("");
+  hist = [];
+  caseEl.hidden = false;
+  caseName.textContent = `${c.g}${c.n}, ${c.len} move`
+    + (c.len === 1 ? "" : "s");
+  caseAlg.textContent = c.alg.join(" ");
+  render(true);
+}
+
+function applyAlg() {
+  if (!current || playing) return;
+  const toks = current.alg;
+  const slow = !matchMedia("(prefers-reduced-motion: reduce)")
+    .matches;
+  if (!slow) {
+    toks.forEach(play);
+    return;
+  }
+  playing = true;
+  let i = 0;
+  const step = () => {
+    play(toks[i++]);
+    if (i < toks.length) {
+      setTimeout(step, 260);
+      return;
+    }
+    playing = false;
+    render();
+  };
+  step();
+}
+
+document.getElementById("apply").addEventListener("click",
+  applyAlg);
+document.getElementById("again").addEventListener("click",
+  () => load(current));
+
+const GROUPS = [
+  ["Cross (A.1)", "X"],
+  ["F2L (A.2)", "F"],
+  ["OLL (A.3)", "O"],
+  ["PLL (A.4)", "P"],
+  ["CMLL (A.5)", "C"],
+  ["Petrus (A.6): blocks A and B, edges E, F2L T", "ABET"],
+  ["Roux (A.7): blocks L and R, LSE 4a M, 4b N, 4c Q", "LRMNQ"],
+];
+const groupsEl = document.getElementById("groups");
+for (const [title, letters] of GROUPS) {
+  const box = document.createElement("div");
+  box.className = "group";
+  const h = document.createElement("h3");
+  h.textContent = title;
+  const row = document.createElement("div");
+  row.className = "chips";
+  for (const c of D.cases.filter((c) => letters.includes(c.g))) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = `${c.g}${c.n}`;
+    b.title = c.alg.join(" ");
+    b.addEventListener("click", () => {
+      load(c);
+      document.getElementById("cube").scrollIntoView({
+        behavior: "smooth", block: "nearest"});
+    });
+    row.append(b);
+  }
+  box.append(h, row);
+  groupsEl.append(box);
+}
+
+document.getElementById("undo").addEventListener("click", undo);
+document.getElementById("reset").addEventListener("click", () => {
+  if (playing) return;
+  state = [...Array(54).keys()];
+  paint = D.solved.split("");
+  hist = [];
+  current = null;
+  caseEl.hidden = true;
+  render();
+});
+document.getElementById("scramble").addEventListener("click",
+  scramble);
+
+const facesEl = document.getElementById("faces");
+for (const f of FACES) {
+  for (const prime of [false, true]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = f + (prime ? "'" : "");
+    b.addEventListener("click", () => turn(f, prime));
+    facesEl.append(b);
+  }
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("button")) {
+    if (ev.key === "Enter" || ev.key === " ") return;
+  }
+  const f = ev.key.toUpperCase();
+  if (FACES.includes(f) && ev.key.length === 1) {
+    ev.preventDefault();
+    turn(f, ev.shiftKey);
+  } else if (ev.key === "Backspace") {
+    ev.preventDefault();
+    undo();
+  }
+});
+
+render();
+}
+</script>
+</body>
+</html>

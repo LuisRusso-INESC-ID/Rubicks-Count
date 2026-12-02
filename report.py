@@ -61,17 +61,17 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
         case = invert(apply(SOLVED, toks))
         if skip is not None and skip(case):
             continue
-        pic = "\\cubeflat[scale=.92]{%%\n%s}" % paint(
-            case, keep, white_ll
-        )
+        painted = paint(case, keep, white_ll)
+        pic = "\\cubeflat[scale=.92]{%%\n%s}" % painted
         alg = tt(toks)
         if mark is not None and mark(case):
             alg += "$^\\dagger$"
-        rows.append((pic, alg, length))
+        rows.append((pic, alg, length, (case, painted, toks)))
     return rows
 
 
 COLS = 3
+RECORD = None
 ALG_COL = "m{2.1cm}@{\\hspace{5pt}}L{3.05cm}"
 
 
@@ -84,8 +84,10 @@ def longtable(rows, prefix, numbers=None):
             if j >= len(rows):
                 cells.append("&")
                 continue
-            pic, alg, n = rows[j]
+            pic, alg, n = rows[j][:3]
             num = numbers[j] if numbers else j + 1
+            if RECORD is not None:
+                RECORD.append((prefix, num, n, rows[j][3]))
             cells.append(
                 "%s &\n\\textbf{%s%d}\\hfill %d move%s\\newline\n"
                 "\\small %s"
@@ -145,8 +147,9 @@ def examples(st, idx, cost, keep):
             if st.sub(case) != i:
                 continue
             assert htm(seq) == k
-            pic = "\\cubeflat[scale=.92]{%%\n%s}" % paint(case, keep)
-            rows.append((pic, tt(seq), k))
+            painted = paint(case, keep)
+            pic = "\\cubeflat[scale=.92]{%%\n%s}" % painted
+            rows.append((pic, tt(seq), k, (case, painted, seq)))
             lengths.append(k)
             break
     assert lengths == sorted(set(cost[cost > 0].tolist())), st.name
@@ -293,6 +296,16 @@ def alg_tables(out):
     )
 
 
+def appendix_cases():
+    """(letter, number, length, (case, colours, moves)) of every
+    entry of the appendix tables, in their order."""
+    global RECORD
+    RECORD = []
+    alg_tables(None)
+    found, RECORD = RECORD, None
+    return found
+
+
 PICTURE = re.compile(
     r"(\\cube(?:flat|iso)(?:\[[^]]*\])?\{)"
     r"([WOGRBYX]{54})"
@@ -300,6 +313,8 @@ PICTURE = re.compile(
 
 
 def write(out, name, text):
+    if out is None:
+        return
     text = PICTURE.sub(r"\1%\n\2", text)
     lines = []
     for line in text.splitlines():

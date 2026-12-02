@@ -1,6 +1,6 @@
 PAPER ?= ../overleaf
 
-.PHONY: test paper neutral
+.PHONY: test paper neutral web
 
 test:
 	python3 -m unittest discover -s tests -t .
@@ -10,3 +10,6 @@ paper:
 
 neutral:
 	python3 neutral.py
+
+web:
+	python3 web.py
