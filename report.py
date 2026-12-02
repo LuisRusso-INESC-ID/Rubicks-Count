@@ -216,8 +216,85 @@ def results(out):
         _, worst, mean = res[key][-1]
         macros.append("\\newcommand{\\%sworst}{%d}" % (name, worst))
         macros.append("\\newcommand{\\%smean}{%.2f}" % (name, mean))
+    macros += neutral_macros()
     write(out, "numbers.tex", "\n".join(macros) + "\n")
     return res
+
+
+NAMES = {
+    "cfop": "CFOP",
+    "petrus": "Petrus",
+    "roux": "Roux (HTM)",
+    "rouxstm": "Roux (STM)",
+}
+
+
+def load_neutral():
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "neutral.json")) as f:
+        return json.load(f)
+
+
+def neutral_macros():
+    data = load_neutral()
+    out = ["\\newcommand{\\neutralsamples}{%d}" % data["samples"]]
+    for name in NAMES:
+        d = data[name]
+        out.append(
+            "\\newcommand{\\%sbest}{%.1f}" % (name, d["best_mean"])
+        )
+        out.append("\\newcommand{\\%sbound}{%d}" % (name, d["bound"]))
+    return out
+
+
+def neutral_table(out):
+    data = load_neutral()
+    lines = [
+        "\\begin{tabular}{@{}lrrrrr@{}}",
+        "\\toprule",
+        (
+            "& & \\multicolumn{2}{c}{Shortest first step}"
+            " & \\multicolumn{2}{c}{Best} \\\\"
+        ),
+        "\\cmidrule(lr){3-4}\\cmidrule(l){5-6}",
+        "Method & Fixed & Mean & Right & 6 & 24 \\\\",
+        "\\midrule",
+    ]
+    for name, label in NAMES.items():
+        d = data[name]
+        lines.append(
+            "%s & %.2f & %.2f & %.0f\\%% & %.2f & %.2f \\\\"
+            % (
+                label,
+                d["fixed_mean"],
+                d["rules"][0],
+                100 * d["rule_hit"],
+                d["best_mean"],
+                d["best24_mean"],
+            )
+        )
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write(out, "neutral.tex", "\n".join(lines) + "\n")
+    d = data["cfop"]
+    steps = [s.name for s in cfop.steps()]
+    lines = [
+        "\\begin{tabular}{@{}lrrr@{}}",
+        "\\toprule",
+        "Step & Fixed & Best & Lookahead \\\\",
+        "\\midrule",
+    ]
+    for i, step in enumerate(steps):
+        lines.append(
+            "%s & %.2f & %.2f & %.2f \\\\"
+            % (
+                tex_name(step),
+                d["fixed_steps"][i],
+                d["best_steps"][i],
+                d["rules"][i],
+            )
+        )
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write(out, "neutral-cfop.tex", "\n".join(lines) + "\n")
 
 
 def roux_table(rh, rs):
@@ -309,6 +386,7 @@ def main(paper):
     alg_tables(out)
     step_pictures(out)
     res = results(out)
+    neutral_table(out)
     certificates(out)
     print(json.dumps(res, indent=1))
 

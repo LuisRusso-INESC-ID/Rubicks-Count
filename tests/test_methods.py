@@ -3,7 +3,9 @@ import unittest
 import certify
 import cfop
 import diagrams
+import neutral
 import petrus
+import report
 import roux
 import solver
 from algsets import table
@@ -60,6 +62,18 @@ class TestSolver(unittest.TestCase):
             seq = solver.scramble(cert["state"])
             self.assertEqual(apply(SOLVED, seq), cert["state"])
             self.assertLessEqual(len(seq), 22)
+
+
+class TestNeutral(unittest.TestCase):
+    def test_bounds_are_attained(self):
+        data = report.load_neutral()
+        for name in neutral.METHOD_NAMES:
+            d = data[name]
+            steps = neutral.methods()[name]
+            s = tuple(d["bound_state"])
+            best = neutral.best_colour(steps, s)
+            self.assertEqual(best, d["bound"])
+            self.assertLessEqual(d["best_mean"], d["fixed_mean"])
 
 
 class TestDiagrams(unittest.TestCase):

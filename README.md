@@ -28,6 +28,8 @@ a scramble that needs exactly the worst case, and a short
 - `cfop.py`, `petrus.py`, `roux.py`: the methods
 - `certify.py`: worst case states
 - `solver.py`: two-phase solver, for short scrambles
+- `neutral.py`: best of six colours, sampled; writes
+  `neutral.json` (`make neutral`, about 11 minutes)
 - `diagrams.py`: the TikZ package `cubedraw.sty` (the
   rectangular picture)
 - `report.py`: writes the generated parts of the paper
@@ -38,6 +40,7 @@ Needs Python 3 and NumPy.
 
     make test                 # unit tests, about 40 s
     make paper PAPER=../paper # cubedraw.sty and gen/*.tex
+    make neutral              # neutral.json, about 11 minutes
 
 `python3 cfop.py`, `petrus.py` and `roux.py` print the counts of
 each step; `python3 certify.py` prints the certificates.

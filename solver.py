@@ -340,3 +340,47 @@ def scramble(state):
             assert apply(s, sol) == tuple(range(54))
             return moves + rot
     raise ValueError("centres not a rotation")
+
+
+def from_cubies(cp, co, ep, eo):
+    """The sticker state with these cubies; inverse of cubies."""
+    state = [0] * 54
+    for slots_, p_list, o_list, n in (
+        (C_SLOTS, cp, co, 3),
+        (E_SLOTS, ep, eo, 2),
+    ):
+        for here, piece, o in zip(slots_, p_list, o_list):
+            for j in range(n):
+                state[slots_[piece][j]] = here[(o + j) % n]
+    for i in range(54):
+        if i % 9 == 4:
+            state[i] = i
+    return tuple(state)
+
+
+def parity(p):
+    seen, odd = set(), 0
+    for i in range(len(p)):
+        if i in seen:
+            continue
+        j = i
+        while j not in seen:
+            seen.add(j)
+            j = p[j]
+            odd ^= 1
+        odd ^= 1
+    return odd
+
+
+def random_state(rng):
+    """A uniformly random solvable state, centres home."""
+    cp, ep = list(range(8)), list(range(12))
+    rng.shuffle(cp)
+    rng.shuffle(ep)
+    if parity(cp) != parity(ep):
+        ep[0], ep[1] = ep[1], ep[0]
+    co = [rng.randrange(3) for _ in range(7)]
+    eo = [rng.randrange(2) for _ in range(11)]
+    co.append(-sum(co) % 3)
+    eo.append(sum(eo) % 2)
+    return from_cubies(cp, co, ep, eo)
