@@ -59,8 +59,9 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
         case = invert(apply(SOLVED, toks))
         if skip is not None and skip(case):
             continue
-        pic = "\\raisebox{-.45\\height}{%%\n\\cubeflat{%s}}" % paint(
-            case, keep, white_ll
+        pic = (
+            "\\raisebox{-.45\\height}{%%\n\\cubeflat[scale=.92]{%s}}"
+            % paint(case, keep, white_ll)
         )
         alg = tt(toks)
         if mark is not None and mark(case):
@@ -69,24 +70,25 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
     return rows
 
 
+COLS = 3
+ALG_COL = "r@{\\;}c@{\\hspace{4pt}}L{1.75cm}@{\\hspace{5pt}}r"
+
+
 def longtable(rows, prefix):
-    head = (
-        "\\begin{longtable}{@{}r@{\\;}c@{\\;}p{4.1cm}r%\n"
-        "@{\\qquad}r@{\\;}c@{\\;}p{4.1cm}r@{}}"
-    )
-    out = [head]
-    for i in range(0, len(rows), 2):
+    spec = "%\n@{\\hspace{10pt}}".join([ALG_COL] * COLS)
+    out = ["\\begin{longtable}{@{}%s@{}}" % spec]
+    for i in range(0, len(rows), COLS):
         cells = []
-        for j in (i, i + 1):
-            if j < len(rows):
-                pic, alg, n = rows[j]
-                cells.append(
-                    "%s%d & %s &\n\\footnotesize %s & %d"
-                    % (prefix, j + 1, pic, alg, n)
-                )
-            else:
+        for j in range(i, i + COLS):
+            if j >= len(rows):
                 cells.append("& & &")
-        out.append(" &\n".join(cells) + " \\\\[2pt]")
+                continue
+            pic, alg, n = rows[j]
+            cells.append(
+                "%s%d & %s &\n\\footnotesize %s & %d"
+                % (prefix, j + 1, pic, alg, n)
+            )
+        out.append(" &\n".join(cells) + " \\\\ \\addlinespace[7pt]")
     out.append("\\end{longtable}")
     return "\n".join(out) + "\n"
 
@@ -294,7 +296,7 @@ def step_pictures(out):
         ("roux", rpics),
     ):
         body = "\\hfill\n".join(
-            "\\cubeflat[scale=.9]{%s}" % s for s in states
+            "\\cubeflat[scale=1.7]{%s}" % s for s in states
         )
         write(out, "pics-%s.tex" % name, body + "\n")
 

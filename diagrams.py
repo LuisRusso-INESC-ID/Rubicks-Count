@@ -17,7 +17,7 @@ centre, so that it reads as one sticker.
 
 from cube import D_RING, U_RING
 
-GAP = 0.25
+GAP = 0.12
 BAND = 0.5
 WIDTH = 4 * 3 + 3 * GAP
 
