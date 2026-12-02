@@ -11,6 +11,8 @@ import os
 import re
 import sys
 
+import numpy as np
+
 import algsets
 import certify
 import cfop
@@ -19,7 +21,7 @@ import petrus
 import roux
 import solver
 from algsets import CROSS, F2B, SLOTS, invert, table
-from cube import FACES, SOLVED, apply, colors, fmt
+from cube import FACES, SOLVED, apply, colors, fmt, inverse
 from pieces import CORNERS, EDGES, htm, slots
 
 CENTRES = list(FACES)
@@ -84,8 +86,9 @@ def longtable(rows, prefix):
                 continue
             pic, alg, n = rows[j]
             cells.append(
-                "%s &\n\\textbf{%s%d}\\hfill %d moves\\newline\n"
-                "\\small %s" % (pic, prefix, j + 1, n, alg)
+                "%s &\n\\textbf{%s%d}\\hfill %d move%s\\newline\n"
+                "\\small %s"
+                % (pic, prefix, j + 1, n, "s" * (n != 1), alg)
             )
         out.append(" &\n".join(cells) + " \\\\ \\addlinespace[7pt]")
     out.append("\\end{longtable}")
@@ -96,7 +99,39 @@ def cmll_solved(case):
     return roux.corners_key(case) in roux.SOLVED_CORNERS
 
 
+def cross_tables(out):
+    """Placements per length, and one example of each length."""
+    st = cfop.cross_step()
+    hist = st.summary()["hist"]
+    lines = [
+        "\\begin{tabular}{@{}l%s@{}}" % ("r" * len(hist)),
+        "\\toprule",
+        "Moves & "
+        + " & ".join(str(k) for k in range(len(hist)))
+        + " \\\\",
+        "\\midrule",
+        "Placements & "
+        + " & ".join(f"{n:,}".replace(",", "\\,") for n in hist)
+        + " \\\\",
+        "\\bottomrule",
+        "\\end{tabular}",
+    ]
+    write(out, "cross-hist.tex", "\n".join(lines) + "\n")
+    rows = []
+    for k in range(1, len(hist)):
+        idx = int(np.flatnonzero(st.dist == k)[0])
+        seq = st.solve_sub(idx)
+        case = apply(SOLVED, inverse(seq))
+        assert st.sub(case) == idx and htm(seq) == k
+        pic = "\\cubeflat[scale=.92]{%%\n%s}" % paint(
+            case, CROSS + CENTRES
+        )
+        rows.append((pic, tt(seq), k))
+    write(out, "algs-cross.tex", longtable(rows, "X"))
+
+
 def alg_tables(out):
+    cross_tables(out)
     f2l_keep = CROSS + SLOTS + CENTRES
     write(
         out,
