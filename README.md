@@ -1,0 +1,40 @@
+# Rubik's Count
+
+Exact worst case and average number of moves of three human
+methods for the Rubik's Cube: CFOP, Petrus and Roux.
+
+| Method | Worst (HTM) | Mean (HTM) | Worst (STM) | Mean (STM) |
+|--------|------------:|-----------:|------------:|-----------:|
+| CFOP   | 87          | 61.37      |             |            |
+| Petrus | 73          | 50.80      |             |            |
+| Roux   | 78          | 51.22      | 65          | 42.67      |
+
+Each method is a fixed sequence of deterministic steps.  Intuitive
+steps (cross, blocks, last six edges) are solved optimally with
+the moves the method allows; the others use one algorithm from a
+table (41 F2L, 57 OLL, 21 PLL, 42 CMLL cases), and every algorithm
+is checked on the model.  For each method the program also builds
+a scramble that needs exactly the worst case.
+
+## Files
+
+- `cube.py`: sticker model, moves, MIUP 2024 text pictures
+- `pieces.py`: pieces, rotations removal, HTM and STM counts
+- `bfs.py`: breadth first search over small coordinates
+- `algs.py`: candidate algorithms; `algsets.py` checks them
+  and keeps the shortest one per case
+- `steps.py`: the three kinds of steps
+- `cfop.py`, `petrus.py`, `roux.py`: the methods
+- `certify.py`: worst case scrambles
+- `diagrams.py`: the TikZ package `cubedraw.sty`
+- `report.py`: writes the generated parts of the paper
+
+## Usage
+
+Needs Python 3 and NumPy.
+
+    make test                 # unit tests, about 40 s
+    make paper PAPER=../paper # cubedraw.sty and gen/*.tex
+
+`python3 cfop.py`, `petrus.py` and `roux.py` print the counts of
+each step; `python3 certify.py` prints the certificates.
