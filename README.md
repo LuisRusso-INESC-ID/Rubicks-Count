@@ -14,7 +14,8 @@ steps (cross, blocks, last six edges) are solved optimally with
 the moves the method allows; the others use one algorithm from a
 table (41 F2L, 57 OLL, 21 PLL, 42 CMLL cases), and every algorithm
 is checked on the model.  For each method the program also builds
-a scramble that needs exactly the worst case.
+a scramble that needs exactly the worst case, and a short
+(21 move) way to reach it with Kociemba's two-phase algorithm.
 
 ## Files
 
@@ -25,8 +26,10 @@ a scramble that needs exactly the worst case.
   and keeps the shortest one per case
 - `steps.py`: the three kinds of steps
 - `cfop.py`, `petrus.py`, `roux.py`: the methods
-- `certify.py`: worst case scrambles
-- `diagrams.py`: the TikZ package `cubedraw.sty`
+- `certify.py`: worst case states
+- `solver.py`: two-phase solver, for short scrambles
+- `diagrams.py`: the TikZ package `cubedraw.sty` (the
+  rectangular picture)
 - `report.py`: writes the generated parts of the paper
 
 ## Usage

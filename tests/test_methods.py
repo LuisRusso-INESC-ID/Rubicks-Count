@@ -5,6 +5,7 @@ import cfop
 import diagrams
 import petrus
 import roux
+import solver
 from algsets import table
 from cube import SOLVED, apply
 
@@ -51,6 +52,14 @@ class TestCertificates(unittest.TestCase):
             for _, _, seq in cert["rows"]:
                 s = apply(s, seq)
             self.assertEqual(s, SOLVED)
+
+
+class TestSolver(unittest.TestCase):
+    def test_short_scrambles(self):
+        for cert in certify.all_certificates():
+            seq = solver.scramble(cert["state"])
+            self.assertEqual(apply(SOLVED, seq), cert["state"])
+            self.assertLessEqual(len(seq), 22)
 
 
 class TestDiagrams(unittest.TestCase):

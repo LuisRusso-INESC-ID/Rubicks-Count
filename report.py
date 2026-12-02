@@ -17,8 +17,9 @@ import cfop
 import diagrams
 import petrus
 import roux
+import solver
 from algsets import CROSS, F2B, SLOTS, invert, table
-from cube import FACES, SOLVED, apply, colors, fmt, inverse
+from cube import FACES, SOLVED, apply, colors, fmt
 from pieces import CORNERS, EDGES, htm, slots
 
 CENTRES = list(FACES)
@@ -240,8 +241,7 @@ def roux_table(rh, rs):
 def certificates(out):
     parts = []
     for cert in certify.all_certificates():
-        full = [t for r in cert["rows"] for t in r[2]]
-        scramble = algsets.clean(inverse(full))
+        scramble = solver.scramble(cert["state"])
         assert apply(SOLVED, scramble) == cert["state"]
         metric = cert["metric"].upper()
         parts.append(
@@ -294,7 +294,7 @@ def step_pictures(out):
         ("roux", rpics),
     ):
         body = "\\hfill\n".join(
-            "\\cubeiso[scale=1.7]{%s}" % s for s in states
+            "\\cubeflat[scale=.9]{%s}" % s for s in states
         )
         write(out, "pics-%s.tex" % name, body + "\n")
 

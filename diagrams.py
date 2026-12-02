@@ -1,21 +1,24 @@
-"""TikZ macros for the two MIUP 2024 cube pictures.
+"""TikZ macro for the rectangular cube picture of MIUP 2024.
 
 Writes cubedraw.sty, which defines
 
-  \\cubeflat[tikz options]{state}   the rectangular picture
-  \\cubeiso[tikz options]{state}    the two isometric half views
-
-A scale option multiplies the default size.
+  \\cubeflat[tikz options]{state}
 
 where state is 54 letters W O G R B Y (or X for grey) in the
-sticker order of cube.py: faces U L F R B D, each row by row.
+sticker order of cube.py: faces U L F R B D, each row by row.  A
+scale option multiplies the default size.
+
+The side faces L F R B are drawn as in the usual net.  U and D are
+strips: the centre is a long sticker, the other eight stickers lie
+in a row next to the side faces they touch.  The corner between B
+and L appears at both ends of the row, joined by a band beyond the
+centre, so that it reads as one sticker.
 """
 
-import math
-
-from cube import COLDIR, D_RING, FACES, NORMAL, ROWDIR, U_RING
+from cube import D_RING, U_RING
 
 GAP = 0.25
+BAND = 0.5
 WIDTH = 4 * 3 + 3 * GAP
 
 
@@ -27,29 +30,38 @@ def face_x(f):
     return f * (3 + GAP)
 
 
-def ring_shapes(order, base, ring_y, centre_y, label_y):
-    """Polygons of a U or D face drawn as a strip."""
+def ring_shapes(order, base, ring, centre, band):
+    """Polygons of a U or D face drawn as a strip.
+
+    ring, centre and band are the y coordinates where the row
+    meets the side faces, where the row meets the centre, and the
+    outer edges of the centre and of the band.
+    """
+    y_side, y_mid, y_out, y_band = ring, centre[0], centre[1], band
     shapes = {}
     for k, idx in enumerate(order):
         f = k // 2
         if k % 2 == 0:
-            x0 = face_x(f) + 1
-            shapes[base + idx] = [
-                rect(x0, ring_y[0], x0 + 1, ring_y[1])
-            ]
+            x0, x1 = face_x(f) + 1, face_x(f) + 2
         elif f < 3:
-            x0 = face_x(f) + 2
-            shapes[base + idx] = [
-                rect(x0, ring_y[0], face_x(f + 1) + 1, ring_y[1])
-            ]
+            x0, x1 = face_x(f) + 2, face_x(f + 1) + 1
         else:
-            lo, hi = min(ring_y + centre_y), max(ring_y + centre_y)
             shapes[base + idx] = [
-                rect(WIDTH - 1, lo, WIDTH, hi),
-                rect(0, lo, 1, hi),
+                [
+                    (0, y_side),
+                    (1, y_side),
+                    (1, y_out),
+                    (WIDTH - 1, y_out),
+                    (WIDTH - 1, y_side),
+                    (WIDTH, y_side),
+                    (WIDTH, y_band),
+                    (0, y_band),
+                ]
             ]
-    shapes[base + 4] = [rect(1, centre_y[0], WIDTH - 1, centre_y[1])]
-    return shapes, ((WIDTH) / 2, label_y)
+            continue
+        shapes[base + idx] = [rect(x0, y_side, x1, y_mid)]
+    shapes[base + 4] = [rect(1, y_mid, WIDTH - 1, y_out)]
+    return shapes, (WIDTH / 2, (y_mid + y_out) / 2)
 
 
 def flat_shapes():
@@ -59,57 +71,17 @@ def flat_shapes():
         for i in range(9):
             r, c = divmod(i, 3)
             shapes[9 * f + i] = [rect(x0 + c, -r - 1, x0 + c + 1, -r)]
-        labels[9 * f + 4] = (x0 + 1.5, -1.5)
-    top, lab = ring_shapes(
-        U_RING, 0, (GAP, GAP + 1), (GAP + 1, GAP + 2), GAP + 1.5
+        labels["LFRB"[f - 1]] = (x0 + 1.5, -1.5)
+    top = GAP
+    up, labels["U"] = ring_shapes(
+        U_RING, 0, top, (top + 1, top + 2), top + 2 + BAND
     )
-    shapes.update(top)
-    labels[4] = lab
-    lo = -3 - GAP
-    bot, lab = ring_shapes(
-        D_RING, 45, (lo - 1, lo), (lo - 2, lo - 1), lo - 1.5
+    low = -3 - GAP
+    down, labels["D"] = ring_shapes(
+        D_RING, 45, low, (low - 1, low - 2), low - 2 - BAND
     )
-    shapes.update(bot)
-    labels[49] = lab
-    return shapes, labels
-
-
-C30, S30 = math.cos(math.pi / 6), 0.5
-
-
-def project(p, right):
-    x, y, z = p
-    if right:
-        return (-C30 * (x + z) + 6 * C30, y + S30 * (z - x))
-    return (C30 * (x + z), y + S30 * (z - x))
-
-
-def iso_shapes():
-    shapes, labels = {}, {}
-    for f, face in enumerate(FACES):
-        right = face in "URB"
-        n, rd, cd = NORMAL[face], ROWDIR[face], COLDIR[face]
-        for i in range(9):
-            r, c = divmod(i, 3)
-            centre = [
-                1.5 * n[k] + (r - 1) * rd[k] + (c - 1) * cd[k]
-                for k in range(3)
-            ]
-            pts = []
-            for dr, dc in (
-                (-0.5, -0.5),
-                (-0.5, 0.5),
-                (0.5, 0.5),
-                (0.5, -0.5),
-            ):
-                q = [
-                    centre[k] + dr * rd[k] + dc * cd[k]
-                    for k in range(3)
-                ]
-                pts.append(project(q, right))
-            shapes[9 * f + i] = [pts]
-            if i == 4:
-                labels[9 * f + i] = project(centre, right)
+    shapes.update(up)
+    shapes.update(down)
     return shapes, labels
 
 
@@ -140,8 +112,8 @@ def sticker_lines(shapes):
 
 def label_lines(labels):
     return [
-        "\\cube@lab{%d}{(%.3f,%.3f)}%%" % (i + 1, x, y)
-        for i, (x, y) in sorted(labels.items())
+        "\\cube@lab{%s}{(%.3f,%.3f)}%%" % (face, x, y)
+        for face, (x, y) in sorted(labels.items())
     ]
 
 
@@ -176,8 +148,8 @@ def flat_arrows():
 
 
 HEADER = r"""%% cubedraw.sty -- generated by diagrams.py, do not edit.
-%% \cubeflat[opts]{state}, \cubeiso[opts]{state}: state is 54
-%% letters in W O G R B Y X, faces U L F R B D, row by row.
+%% \cubeflat[opts]{state}: state is 54 letters in W O G R B Y X,
+%% faces U L F R B D, row by row.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{cubedraw}
 \RequirePackage{tikz}
@@ -202,7 +174,7 @@ HEADER = r"""%% cubedraw.sty -- generated by diagrams.py, do not edit.
 \def\cube@st#1#2{\filldraw[fill=\cube@col{#1},draw=black,
   line width=.3pt] #2;}
 \def\cube@lab#1#2{\ifcubelabels
-  \node[font=\tiny] at #2 {\csname cube@s@#1\endcsname};\fi}
+  \node[font=\tiny] at #2 {#1};\fi}
 \def\cube@arr#1{\ifcubearrows\draw[dashed,line width=.6pt,
   -{Stealth[length=4pt]}] #1;\fi}
 """
@@ -225,11 +197,9 @@ def sty():
     lines = HEADER.splitlines()
     lines.append("\\usetikzlibrary{arrows.meta}")
     shapes, labels = flat_shapes()
-    m = GAP / 2
-    back = rect(-m, -3 - GAP - 2 - m, WIDTH + m, GAP + 2 + m)
+    edge = 2 + BAND + 2 * GAP
+    back = rect(-GAP, -3 - edge, WIDTH + GAP, edge)
     lines += macro("cubeflat", shapes, labels, back, flat_arrows())
-    shapes, labels = iso_shapes()
-    lines += macro("cubeiso", shapes, labels, None)
     lines.append("\\endinput")
     return "\n".join(lines) + "\n"
 
