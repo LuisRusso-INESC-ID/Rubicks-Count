@@ -21,10 +21,14 @@ def num(x):
     return round(x, 3)
 
 
+def curve(c):
+    segs = [[num(v) for q in seg[1:] for v in q] for seg in c["g"]]
+    return {"s": [num(v) for v in c["s"]], "g": segs}
+
+
 def shape(poly):
-    if poly[0] == "circle":
-        _, x, y, r = poly
-        return {"c": [num(x), num(y), r]}
+    if isinstance(poly, dict):
+        return curve(poly)
     return [[num(x), num(y), r] for x, y, r in poly]
 
 

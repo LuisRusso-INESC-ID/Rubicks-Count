@@ -175,17 +175,21 @@ function pathOf(poly) {
   return d + " Z";
 }
 
-function element(shape) {
-  if (shape.c) {
-    const [x, y, r] = shape.c;
-    const e = document.createElementNS(NS, "circle");
-    e.setAttribute("cx", x);
-    e.setAttribute("cy", -y);
-    e.setAttribute("r", r);
-    return e;
+function curveOf(shape) {
+  let d = "M " + fmt(P(shape.s));
+  for (const g of shape.g) {
+    const pts = [];
+    for (let i = 0; i < g.length; i += 2) {
+      pts.push(fmt(P(g.slice(i, i + 2))));
+    }
+    d += (g.length === 2 ? " L " : " C ") + pts.join(" ");
   }
+  return d + " Z";
+}
+
+function element(shape) {
   const e = document.createElementNS(NS, "path");
-  e.setAttribute("d", pathOf(shape));
+  e.setAttribute("d", shape.s ? curveOf(shape) : pathOf(shape));
   return e;
 }
 
@@ -214,12 +218,16 @@ for (const sh of D.outlines) {
   svg.append(e);
 }
 
+function points(shape) {
+  if (!shape.s) return shape;
+  const out = [shape.s];
+  for (const g of shape.g) out.push(g.slice(-2));
+  return out;
+}
+
 function bounds(shape) {
-  if (shape.c) {
-    const [x, y, r] = shape.c;
-    return [x - r, -y - r, x + r, -y + r];
-  }
-  const xs = shape.map((p) => p[0]), ys = shape.map((p) => -p[1]);
+  const pts = points(shape);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => -p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs),
     Math.max(...ys)];
 }
@@ -288,7 +296,7 @@ for (const f of FACES) {
     cut.setAttribute(k, v);
   }
   svg.append(cut);
-  const small = !!shape.c;
+  const small = bx1 - bx0 < 2;
   const dx = small ? 0.22 : Math.min(1.2, (cx - bx0) / 2);
   const size = small ? "small" : "big";
   labels[f] = [text(cx - dx, cy, f, size),

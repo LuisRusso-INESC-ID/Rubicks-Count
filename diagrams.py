@@ -8,27 +8,25 @@ where state is 54 letters W O G R B Y (or X for grey) in the
 sticker order of cube.py: faces U L F R B D, each row by row.  A
 scale option multiplies the default size.
 
-The side faces L F R B are drawn as in the usual net.  U and D are
-strips: the centre is a long sticker, the other eight stickers lie
-in a row next to the side faces they touch.  The corner between B
-and L appears at both ends of the row, joined by a band beyond the
-centre, so that it reads as one sticker.  The centre, the outer
-corners of the band and of the frame are rounded, the centre into
-semicircles at both ends.  The centres of the side faces are
-circles, to show that centres do not move.  The stickers of a
+The side faces L F R B are drawn as in the usual net, except that
+the last column of B comes first, next to L.  U and D are strips:
+the centre is a long sticker, the other eight stickers lie in a
+row next to the side faces they touch.  So the stickers of every
 piece touch, with one outline around the piece: a corner is a
-square, an edge an ellipse cut in two halves.
+square, an edge a superellipse cut in two halves.  The centres are
+squircles, those of U and D stretched, to show that centres do not
+move.
 """
 
+import itertools
 import math
 
 from cube import D_RING, U_RING
 
-BAND = 0.5
-RADIUS = 0.5
+RADIUS = 0.4
 CIRCLE = 0.44
 ELLIPSE = 0.94
-STEPS = 16
+POWER = 3
 WIDTH = 12
 
 
@@ -38,80 +36,62 @@ def rect(x0, y0, x1, y1, r=0):
 
 
 def face_x(f):
-    return 3 * f
+    """Left side of side face f; the last column of B wraps to 0."""
+    return 3 * f + 1
 
 
-def ring_shapes(order, base, ring, centre, band):
-    """Polygons of a U or D face drawn as a strip.
-
-    ring, centre and band are the y coordinates where the row
-    meets the side faces, where the row meets the centre, and the
-    outer edges of the centre and of the band.
-    """
-    y_side, y_mid, y_out, y_band = ring, centre[0], centre[1], band
-    shapes = {}
-    for k, idx in enumerate(order):
-        f = k // 2
-        if k % 2 == 0:
-            x0, x1 = face_x(f) + 1, face_x(f) + 2
-        elif f < 3:
-            x0, x1 = face_x(f) + 2, face_x(f + 1) + 1
-        else:
-            shapes[base + idx] = [band_shape(y_side, y_out, y_band)]
-            continue
-        if k % 2 == 0:
-            shapes[base + idx] = [
-                half(
-                    (x0, y_side), (x1, y_side), ((x0 + x1) / 2, y_mid)
-                )
-            ]
-            continue
-        shapes[base + idx] = [rect(x0, y_side, x1, y_mid)]
-    shapes[base + 4] = [rect(1, y_mid, WIDTH - 1, y_out, RADIUS)]
-    return shapes, (WIDTH / 2, (y_mid + y_out) / 2)
+def wrap_x(x):
+    return x - WIDTH if x >= WIDTH else x
 
 
-def band_shape(y_side, y_out, y_band):
-    """The B-L corner sticker of U or D: both ends of the row and
-    the band beyond the centre that joins them."""
+# Control point factor of a cubic Bezier curve that follows a
+# quarter of the superellipse and meets it at 45 degrees.
+K = (8 * 2 ** (-1 / POWER) - 4) / 3
+
+
+def at(m, p, k=0, q=(0, 0)):
+    return (m[0] + p[0] + k * q[0], m[1] + p[1] + k * q[1])
+
+
+def quarters(m, dirs):
+    """Superellipse quarters around m, from m + d to m + d' for each
+    pair of consecutive directions d, d' in dirs."""
     return [
-        (0, y_side, 0),
-        (1, y_side, 0),
-        (1, y_out, RADIUS),
-        (WIDTH - 1, y_out, RADIUS),
-        (WIDTH - 1, y_side, 0),
-        (WIDTH, y_side, 0),
-        (WIDTH, y_band, RADIUS),
-        (0, y_band, RADIUS),
+        ("C", at(m, p, K, q), at(m, q, K, p), at(m, q))
+        for p, q in itertools.pairwise(dirs)
     ]
 
 
-def ellipse_points(a, b, apex, start, stop):
-    """Points of the ellipse with axis ends a, b (scaled by ELLIPSE)
-    and apex, for angles start..stop; 0 is at a, 90 at apex."""
-    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-    ux, uy = ELLIPSE * (a[0] - mx), ELLIPSE * (a[1] - my)
-    vx, vy = ELLIPSE * (apex[0] - mx), ELLIPSE * (apex[1] - my)
-    out = []
-    n = round(abs(stop - start) / 180 * STEPS)
-    for k in range(n + 1):
-        t = math.radians(start + (stop - start) * k / n)
-        c, s = math.cos(t), math.sin(t)
-        out.append((mx + c * ux + s * vx, my + c * uy + s * vy, 0))
-    return out
+def scaled(m, p):
+    return (ELLIPSE * (p[0] - m[0]), ELLIPSE * (p[1] - m[1]))
 
 
-def ellipse(a, b, apex):
-    return ellipse_points(a, b, apex, 0, 360)[:-1]
+def oval(a, b, apex, full=True):
+    """Superellipse with axis ends a, b and apex, scaled by ELLIPSE;
+    if not full, only the half on the side of apex."""
+    m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    u, v = scaled(m, a), scaled(m, apex)
+    nu, nv = (-u[0], -u[1]), (-v[0], -v[1])
+    dirs = [u, v, nu, nv, u] if full else [u, v, nu]
+    return {"s": at(m, u), "g": quarters(m, dirs)}
 
 
 def half(a, b, apex):
-    """The half of the ellipse on the side of apex."""
-    return ellipse_points(a, b, apex, 0, 180)
+    return oval(a, b, apex, False)
 
 
-# Edge stickers of a side face: the cut of the ellipse on the
-# outer side of the sticker, and the apex next to the centre.
+def squircle(x0, x1, y):
+    """Squircle of half size CIRCLE centred at height y, stretched
+    so that its two halves are centred at x0 and x1."""
+    r = CIRCLE
+    right = quarters((x1, y), [(0, -r), (r, 0), (0, r)])
+    left = quarters((x0, y), [(0, r), (-r, 0), (0, -r)])
+    top = [("L", (x0, y + r))]
+    return {"s": (x1, y - r), "g": right + top + left}
+
+
+# Edge stickers of a side face: the cut of the oval on the outer
+# side of the sticker, and the apex next to the centre.
 EDGE_HALVES = {
     1: ((1, 0), (2, 0), (1.5, -1)),
     3: ((0, -1), (0, -2), (1, -1.5)),
@@ -120,31 +100,50 @@ EDGE_HALVES = {
 }
 
 
+def ring_shapes(order, base, y_side, y_mid):
+    """U or D: a row next to the side faces, between y_side and
+    y_mid, and a long centre beyond it."""
+    shapes = {}
+    lo, hi = min(y_side, y_mid), max(y_side, y_mid)
+    for k, idx in enumerate(order):
+        x0 = face_x(k // 2) + 1 + k % 2
+        if k % 2 == 0:
+            shapes[base + idx] = [
+                half(
+                    (x0, y_side), (x0 + 1, y_side), (x0 + 0.5, y_mid)
+                )
+            ]
+            continue
+        x0 = wrap_x(x0)
+        shapes[base + idx] = [rect(x0, lo, x0 + 2, hi)]
+    y = y_mid + (y_mid - y_side) / 2
+    shapes[base + 4] = [squircle(0.5, WIDTH - 0.5, y)]
+    return shapes, (WIDTH / 2, y)
+
+
+def side_shape(x0, i):
+    r, c = divmod(i, 3)
+    if i == 4:
+        return squircle(x0 + 1.5, x0 + 1.5, -1.5)
+    if i % 2 == 0:
+        x = wrap_x(x0 + c)
+        return rect(x, -r - 1, x + 1, -r)
+    a, b, tip = EDGE_HALVES[i]
+    dx = x0 if x0 + a[0] <= WIDTH else x0 - WIDTH
+    return half(
+        (dx + a[0], a[1]), (dx + b[0], b[1]), (dx + tip[0], tip[1])
+    )
+
+
 def flat_shapes():
     shapes, labels = {}, {}
     for f in range(1, 5):
         x0 = face_x(f - 1)
         for i in range(9):
-            r, c = divmod(i, 3)
-            shapes[9 * f + i] = [rect(x0 + c, -r - 1, x0 + c + 1, -r)]
-        for i, (a, b, tip) in EDGE_HALVES.items():
-            shapes[9 * f + i] = [
-                half(
-                    (x0 + a[0], a[1]),
-                    (x0 + b[0], b[1]),
-                    (x0 + tip[0], tip[1]),
-                )
-            ]
-        shapes[9 * f + 4] = [("circle", x0 + 1.5, -1.5, CIRCLE)]
+            shapes[9 * f + i] = [side_shape(x0, i)]
         labels["LFRB"[f - 1]] = (x0 + 1.5, -1.5)
-    top = 0
-    up, labels["U"] = ring_shapes(
-        U_RING, 0, top, (top + 1, top + 2), top + 2 + BAND
-    )
-    low = -3
-    down, labels["D"] = ring_shapes(
-        D_RING, 45, low, (low - 1, low - 2), low - 2 - BAND
-    )
+    up, labels["U"] = ring_shapes(U_RING, 0, 0, 1)
+    down, labels["D"] = ring_shapes(D_RING, 45, -3, -4)
     shapes.update(up)
     shapes.update(down)
     return shapes, labels
@@ -155,19 +154,11 @@ def outlines():
     out = []
     for f in range(4):
         x0 = face_x(f)
-        out.append(ellipse((x0 + 1, 0), (x0 + 2, 0), (x0 + 1.5, -1)))
-        out.append(
-            ellipse((x0 + 1, -3), (x0 + 2, -3), (x0 + 1.5, -2))
-        )
-        if f:
-            out.append(ellipse((x0, -1), (x0, -2), (x0 + 1, -1.5)))
-        if f < 3:
-            out.append(rect(x0 + 2, -1, x0 + 4, 1))
-            out.append(rect(x0 + 2, -4, x0 + 4, -2))
-    out.append(half((0, -1), (0, -2), (1, -1.5)))
-    out.append(half((WIDTH, -1), (WIDTH, -2), (WIDTH - 1, -1.5)))
-    out.append(band_shape(-1, 2, 2 + BAND))
-    out.append(band_shape(-2, -5, -5 - BAND))
+        out.append(oval((x0 + 1, 0), (x0 + 2, 0), (x0 + 1.5, -1)))
+        out.append(oval((x0 + 1, -3), (x0 + 2, -3), (x0 + 1.5, -2)))
+        out.append(oval((x0, -1), (x0, -2), (x0 + 1, -1.5)))
+        out.append(rect(x0 - 1, -1, x0 + 1, 1))
+        out.append(rect(x0 - 1, -4, x0 + 1, -2))
     return out
 
 
@@ -214,10 +205,25 @@ def corner(prev, v, nxt):
     )
 
 
+def xy(p):
+    return "(%.3f,%.3f)" % p
+
+
+def curve(shape):
+    out = xy(shape["s"])
+    for seg in shape["g"]:
+        if seg[0] == "L":
+            out += " -- " + xy(seg[1])
+        else:
+            out += " .. controls %s and %s .. %s" % tuple(
+                xy(p) for p in seg[1:]
+            )
+    return out + " -- cycle"
+
+
 def path(poly):
-    if poly[0] == "circle":
-        _, x, y, r = poly
-        return "(%.3f,%.3f) circle[radius=%g]" % (x, y, r)
+    if isinstance(poly, dict):
+        return curve(poly)
     n = len(poly)
     parts = [
         corner(poly[i - 1], poly[i], poly[(i + 1) % n])
@@ -263,7 +269,7 @@ def label_lines(labels):
 def flat_arrows():
     """Dashed arrows: the clockwise turn of each face."""
     out = []
-    for f in range(4):
+    for f in range(3):
         x0 = face_x(f)
         out.append(
             "\\cube@arr{(%.2f,-0.5) -- (%.2f,-0.5)}"
@@ -277,6 +283,14 @@ def flat_arrows():
             "\\cube@arr{(%.2f,-2.5) -- (%.2f,-2.5)}"
             % (x0 + 2.5, x0 + 0.5)
         )
+    x0 = face_x(3)
+    out += [
+        "\\cube@seg{(%.2f,-0.5) -- (%d,-0.5)}" % (x0 + 0.5, WIDTH),
+        "\\cube@seg{(0,-0.5) -- (0.5,-0.5)}",
+        "\\cube@arr{(0.5,-0.5) -- (0.5,-2.5)}",
+        "\\cube@seg{(0.5,-2.5) -- (0,-2.5)}",
+        "\\cube@arr{(%d,-2.5) -- (%.2f,-2.5)}" % (WIDTH, x0 + 0.5),
+    ]
     y = 0.5
     out.append(
         "\\cube@arr{(%.2f,%.2f) -- (%.2f,%.2f)}"
@@ -303,8 +317,7 @@ COLOURS = {
 
 def frame():
     """The black ground behind the stickers."""
-    edge = 2 + BAND
-    return rect(0, -3 - edge, WIDTH, edge, RADIUS)
+    return rect(0, -5, WIDTH, 2, RADIUS)
 
 
 HEADER = r"""%% cubedraw.sty -- generated by diagrams.py, do not edit.
@@ -343,6 +356,9 @@ HEADER = r"""%% cubedraw.sty -- generated by diagrams.py, do not edit.
   \draw[white,line width=1pt,dash pattern=on 5pt off 3pt,
     -{Stealth[length=9pt,width=7pt,color=black,fill=white,
     line width=.5pt]}] #1;\fi}
+\def\cube@seg#1{\ifcubearrows
+  \draw[black,line width=2pt,dash pattern=on 6pt off 2pt] #1;
+  \draw[white,line width=1pt,dash pattern=on 5pt off 3pt] #1;\fi}
 """
 
 
