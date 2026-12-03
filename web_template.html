@@ -330,6 +330,17 @@ function sideArrow(f, top, bottom, prime) {
   key(top, f, prime);
 }
 
+function spinHead(x, y, dir) {
+  const tip = x + dir * (dir < 0 ? 0.7 : 0.85);
+  const base = tip - dir * 0.3, w = 0.2;
+  const e = document.createElementNS(NS, "path");
+  e.setAttribute("d", `M ${fmt([tip, y])} L ${fmt([base, y - w])} `
+    + `L ${fmt([base, y + w])} Z`);
+  e.setAttribute("class", "head slice");
+  svg.append(e);
+  arrowOf[dir < 0 ? "y" : "y'"] = [e];
+}
+
 function sliceHead(s, prime) {
   const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
   const x = (x0 + x1) / 2, w = 0.2, h = 0.3;
@@ -390,6 +401,7 @@ for (const f of FACES) {
   const rot = ROT[f];
   labels[f] = [text(x, y, f, `${small} face`),
     text(x, y, rot, `${small} rot`)];
+  if ("UD".includes(f)) spinHead(x, y, f === "U" ? -1 : 1);
 }
 const cueEl = text(0, 0, "", "cue");
 for (const [f, m, prime] of [["U", "y", false], ["D", "y", true],
