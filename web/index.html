@@ -57,6 +57,9 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
   border-color:var(--accent)}
 .cube .arrow.ink.hot{stroke:var(--accent);stroke-width:.11}
 .cube .arrow.casing.hot{stroke-width:.22}
+.cube .head{fill:#000;stroke:#fff;stroke-width:.05;
+  stroke-linejoin:round;pointer-events:none}
+.cube .head.hot{fill:var(--accent)}
 .cube text.cue{font-size:1.2px;fill:#fff;stroke:#000;
   stroke-width:.07;paint-order:stroke;opacity:0}
 .cube text.cue.show{animation:cue .8s ease-out}
@@ -126,8 +129,9 @@ strips.</p>
 <kbd>R</kbd> <kbd>B</kbd> <kbd>D</kbd> turn a face clockwise,
 with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
 undoes.  Press Roux to add the middle layer M, which turns like
-L: arrows down the middle of F (M) and of B (M&prime;), and the
-key <kbd>M</kbd>.  The centres rotate the whole cube: R and L
+L: the edge below the centre of F gives M and the edge above it
+M&prime;, also with the key <kbd>M</kbd>.  The centres rotate
+the whole cube: R and L
 give x and x&prime;, U and D give y and y&prime;, F and B give z
 and z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
 <kbd>Z</kbd>.  Moves are in Singmaster's notation.</p>
@@ -2197,10 +2201,18 @@ function sideArrow(f, top, bottom, prime) {
   key(top, f, prime);
 }
 
-function sliceArrow(top, bottom, prime) {
-  const [x, ya] = centre(top), yb = centre(bottom)[1];
-  arrow([x, ya + 0.25], [x, yb - 0.1], "M" + (prime ? "'" : ""));
-  key(top, "M", prime);
+function sliceHead(s, prime) {
+  const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
+  const x = (x0 + x1) / 2, w = 0.2, h = 0.3;
+  const tip = prime ? y0 + 0.1 : y1 - 0.1;
+  const base = prime ? tip + h : tip - h;
+  const e = document.createElementNS(NS, "path");
+  e.setAttribute("d", `M ${fmt([x, tip])} L ${fmt([x + w, base])} `
+    + `L ${fmt([x - w, base])} Z`);
+  e.setAttribute("class", "head slice");
+  arrows.push(e);
+  arrowOf["M" + (prime ? "'" : "")] = [e];
+  key(s, "M", prime);
 }
 
 function stripArrow(f, from, to, prime) {
@@ -2229,8 +2241,8 @@ for (const f of "LFRB") {
   sideArrow(f, b, b + 6, true);
   sideArrow(f, b + 2, b + 8, false);
 }
-sliceArrow(19, 25, false);
-sliceArrow(37, 43, true);
+sliceHead(25, false);
+sliceHead(19, true);
 stripArrow("U", 3, 7, true);
 stripArrow("U", 5, 7, false);
 stripArrow("D", 48, 46, false);
@@ -2390,6 +2402,69 @@ function finish() {
   render();
 }
 
+const holes = {};
+
+function hole(s) {
+  if (holes[s]) return holes[s];
+  const c = document.createElementNS(NS, "clipPath");
+  c.id = `hole${s}`;
+  c.append(element(D.shapes[s][0]));
+  defs.append(c);
+  return (holes[s] = `url(#${c.id})`);
+}
+
+function flow(m, k, s, d) {
+  const a = box(s), b = box(d);
+  const ax = a.x + a.w / 2, bx = b.x + b.w / 2;
+  if (m === "M") {
+    const down = Math.abs(bx - at("F")[0]) < 1;
+    return [0, (down ? 1 : -1) * (k === 3 ? -1 : 1)];
+  }
+  const dx = bx + near(bx, ax) - ax;
+  const dy = b.y + b.h / 2 - (a.y + a.h / 2);
+  return Math.abs(dx) > Math.abs(dy)
+    ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+}
+
+function rect(r, colour, clip) {
+  const e = document.createElementNS(NS, "rect");
+  for (const [a, v] of Object.entries({x: r.x, y: r.y,
+    width: r.w, height: r.h, class: "patch", fill: colour,
+    stroke: colour, "stroke-width": 0.05})) {
+    e.setAttribute(a, v);
+  }
+  if (clip) e.setAttribute("clip-path", clip);
+  sheet.append(e);
+  return e;
+}
+
+function wipes(m, k, before, moved) {
+  const out = [];
+  for (const [s, d] of moved) {
+    const r = box(d);
+    const [ux, uy] = flow(m, k, s, d);
+    const size = ux ? r.w : r.h;
+    const old = rect(r, D.colours[before[d]], hole(d));
+    const neu = rect(r, D.colours[before[s]], hole(d));
+    out.push((e) => {
+      const go = (el, f) => el.setAttribute("transform",
+        `translate(${ux * size * f} ${uy * size * f})`);
+      go(old, e);
+      go(neu, e - 1);
+    });
+  }
+  return out;
+}
+
+function rigid(m, k, before, moved) {
+  const {mo, out} = patches(m, k, before, moved);
+  return out.map(({e: el, off, k1}) => (e) => {
+    const mat = mul(shift(off, 0),
+      mul(mo.at(e), lerp([1, 0, 0, 1, 0, 0], k1, e)));
+    el.setAttribute("transform", `matrix(${mat.join(" ")})`);
+  });
+}
+
 function slide(m, k, before, dur) {
   const p = [...Array(54).keys()];
   const perm = D.perms[m];
@@ -2400,18 +2475,14 @@ function slide(m, k, before, dur) {
     .filter(([s, d]) => s !== d && s % 9 !== 4);
   render();
   for (const [s] of moved) fill(s, "none");
-  const {mo, out} = patches(m, k, before, moved);
+  const steps = ("ULFRBDy".includes(m) ? rigid : wipes)(m, k,
+    before, moved);
   const t0 = performance.now();
   anim = {};
   const frame = (now) => {
     const t = Math.min(1, (now - t0) / dur);
     const e = ease(t);
-    const at = mo.at(e);
-    for (const {e: el, off, k1} of out) {
-      const mat = mul(shift(off, 0),
-        mul(at, lerp([1, 0, 0, 1, 0, 0], k1, e)));
-      el.setAttribute("transform", `matrix(${mat.join(" ")})`);
-    }
+    for (const step of steps) step(e);
     if (t < 1) {
       anim.frame = requestAnimationFrame(frame);
       return;
@@ -2432,8 +2503,12 @@ function cue(tok, m, k, dur) {
   }
   clearTimeout(cue.timer);
   if (hot) {
-    for (const e of hot) e.classList.add("hot");
-    hot[1].setAttribute("marker-end", "url(#hot)");
+    for (const e of hot) {
+      e.classList.add("hot");
+      if (e.classList.contains("ink")) {
+        e.setAttribute("marker-end", "url(#hot)");
+      }
+    }
     cue.timer = setTimeout(() => cue("", "", 0, 0),
       Math.max(dur, 300));
   }
