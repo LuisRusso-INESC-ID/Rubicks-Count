@@ -578,7 +578,34 @@ def certificates(out):
     write(out, "certificates.tex", "\n".join(parts))
 
 
+def beginner_pictures():
+    first = CROSS + ["DFR", "DFL", "DBL", "DBR"] + CENTRES
+    two = CROSS + SLOTS + CENTRES
+    white = list(paint(SOLVED, two))
+    for s in (1, 3, 5, 7):
+        white[s] = "W"
+    return [
+        paint(SOLVED, CROSS + CENTRES),
+        paint(SOLVED, first),
+        paint(SOLVED, two),
+        "".join(white),
+        paint(SOLVED, two + LL[4:]),
+        colors(SOLVED),
+    ]
+
+
 def step_pictures(out):
+    body = "\\hfill\n".join(
+        "\\cubeflat[scale=1.7]{%s}%s"
+        % (s, "\\par\\medskip" * (i == 2))
+        for i, s in enumerate(beginner_pictures())
+    )
+    write(
+        out,
+        "pics-beginner.tex",
+        body.replace("\\par\\medskip\\hfill", "\\par\\medskip")
+        + "\n",
+    )
     centres = CENTRES
     cfop_states = [CROSS + centres, CROSS + SLOTS + centres]
     pics = [paint(SOLVED, k) for k in cfop_states]

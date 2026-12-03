@@ -278,28 +278,26 @@ def ring_arrows(xs, y):
     return out
 
 
+def arrow(a, b):
+    return "\\cube@arr{(%.2f,%.2f) -- (%.2f,%.2f)}" % (a + b)
+
+
 def flat_arrows():
     """Dashed arrows: the clockwise turn of each face."""
     out = []
     for f in range(3):
-        x0 = face_x(f)
-        out.append(
-            "\\cube@arr{(%.2f,-0.5) -- (%.2f,-0.5)}"
-            % (x0 + 0.5, x0 + 2.5)
-        )
-        out.append(
-            "\\cube@arr{(%.2f,-0.5) -- (%.2f,-2.5)}"
-            % (x0 + 2.5, x0 + 2.5)
-        )
-        out.append(
-            "\\cube@arr{(%.2f,-2.5) -- (%.2f,-2.5)}"
-            % (x0 + 2.5, x0 + 0.5)
-        )
-    x0 = face_x(3)
-    out.append(
-        "\\cube@arr{(%.2f,-2.5) -- (%.2f,-0.5)}"
-        % (x0 + 0.5, x0 + 0.5)
-    )
+        lo, hi = face_x(f) + 0.5, face_x(f) + 2.5
+        out += [
+            arrow((lo, -0.5), (hi, -0.5)),
+            arrow((hi, -0.5), (hi, -2.5)),
+            arrow((hi, -2.5), (lo, -2.5)),
+            arrow((lo, -2.5), (lo, -0.5)),
+        ]
+    lo = face_x(3) + 0.5
+    out += [
+        arrow((lo, -2.5), (lo, -0.5)),
+        arrow((0.5, -0.5), (0.5, -2.5)),
+    ]
     corners = [face_x(f) for f in range(4)]
     out += ring_arrows(corners[::-1], 0.5)
     out += ring_arrows(corners, -3.5)
