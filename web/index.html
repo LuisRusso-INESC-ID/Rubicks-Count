@@ -2095,7 +2095,7 @@ D.shapes.forEach((shapes, s) => {
 });
 const sheet = document.createElementNS(NS, "g");
 sheet.setAttribute("clip-path", "url(#inside)");
-svg.append(sheet);
+back.after(sheet);
 const overlay = document.createElementNS(NS, "path");
 overlay.setAttribute("d", [D.frame, ...D.outlines]
   .map((sh) => element(sh).getAttribute("d")).join(" "));
@@ -2358,7 +2358,7 @@ function slide(m, k, before, dur) {
   }
   const moved = p.map((d, s) => [s, d]).filter(([s, d]) => s !== d);
   render();
-  for (const [s] of moved) fill(s, "#000");
+  for (const [s] of moved) fill(s, "none");
   const {mo, out} = patches(m, k, before, moved);
   const t0 = performance.now();
   anim = {};
