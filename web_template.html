@@ -120,6 +120,8 @@ strips.</p>
   <code id="case-alg"></code></div>
   <div class="bar">
     <button id="apply" type="button">Apply algorithm</button>
+    <button id="back" type="button"
+      aria-label="Undo the last move">&larr;</button>
     <button id="step" type="button"
       aria-label="Apply the next move">&rarr;</button>
     <button id="again" type="button">Load again</button>
@@ -718,6 +720,7 @@ function play(tok, dur = SLIDE) {
   turnBy(m, k);
   hist.push(tok);
   show(m, k, before, dur);
+  showNext();
 }
 
 function turn(f, prime) {
@@ -727,10 +730,12 @@ function turn(f, prime) {
 function undo() {
   if (!hist.length || playing) return;
   finish();
+  if (current && next && hist.length === next) next--;
   const before = colours();
   const [m, k] = parse(hist.pop());
   turnBy(m, 4 - k);
   show(m, 4 - k, before, SLIDE);
+  showNext();
 }
 
 function scramble() {
@@ -785,6 +790,8 @@ function showNext() {
   const end = !current || next >= current.alg.length;
   document.getElementById("step").disabled = end || playing;
   document.getElementById("apply").disabled = end || playing;
+  document.getElementById("back").disabled = !current || !next
+    || hist.length !== next || playing;
 }
 
 function algText(c) {
@@ -840,6 +847,7 @@ document.getElementById("apply").addEventListener("click",
   applyAlg);
 document.getElementById("again").addEventListener("click",
   () => load(current));
+document.getElementById("back").addEventListener("click", undo);
 document.getElementById("step").addEventListener("click", () => {
   if (!playing) stepAlg();
 });
