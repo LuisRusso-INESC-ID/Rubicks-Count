@@ -52,7 +52,7 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .cube .patch{pointer-events:none}
 .cube .centre{transition:fill .3s}
 .cube:not(.roux) .head,.cube:not(.roux) text.rot,
-.cube.roux text.side{display:none}
+.cube.roux text.face{display:none}
 .cube:not(.roux) .key.slice{cursor:default;filter:none}
 #roux[aria-pressed=true]{background:var(--accent);color:#fff;
   border-color:var(--accent)}
@@ -388,9 +388,8 @@ for (const f of FACES) {
   const small = bx1 - bx0 < 2 ? "small" : "big";
   const [x, y] = [D.labels[f][0], -D.labels[f][1]];
   const rot = ROT[f];
-  const side = "UD".includes(f) ? "" : " side";
-  labels[f] = [text(x, y, f, small + side),
-    text(side ? x : x + 1.4, y, rot, `${small} rot`)];
+  labels[f] = [text(x, y, f, `${small} face`),
+    text(x, y, rot, `${small} rot`)];
 }
 const cueEl = text(0, 0, "", "cue");
 for (const [f, m, prime] of [["U", "y", false], ["D", "y", true],
@@ -600,24 +599,41 @@ function rigid(m, k, before, moved) {
   });
 }
 
-function slide(m, k, before, dur) {
+const PARTS = {x: [["R", 1], ["L", 3], ["M", 3]],
+  z: [["F", 1], ["B", 3], ["S", 1]], r: [["R", 1], ["M", 3]],
+  l: [["L", 1], ["M", 1]]};
+
+function power(m, k) {
   const p = [...Array(54).keys()];
-  const perm = D.perms[m];
   for (let i = 0; i < k; i++) {
-    p.forEach((v, s) => { p[s] = perm[v]; });
+    p.forEach((v, s) => { p[s] = D.perms[m][v]; });
   }
-  const moved = p.map((d, s) => [s, d])
+  return p;
+}
+
+function steps(m, k, before, moved) {
+  if ("ULFRBDy".includes(m)) return rigid(m, k, before, moved);
+  if (!PARTS[m]) return wipes(m, k, before, moved);
+  return PARTS[m].flatMap(([g, j]) => {
+    const p = power(g, (j * k) % 4);
+    const mine = moved.filter(([s]) => p[s] !== s);
+    const how = FACES.includes(g) ? rigid : wipes;
+    return how(g, (j * k) % 4, before, mine);
+  });
+}
+
+function slide(m, k, before, dur) {
+  const moved = power(m, k).map((d, s) => [s, d])
     .filter(([s, d]) => s !== d && s % 9 !== 4);
   render();
   for (const [s] of moved) fill(s, "none");
-  const steps = ("ULFRBDy".includes(m) ? rigid : wipes)(m, k,
-    before, moved);
+  const run = steps(m, k, before, moved);
   const t0 = performance.now();
   anim = {};
   const frame = (now) => {
     const t = Math.min(1, (now - t0) / dur);
     const e = ease(t);
-    for (const step of steps) step(e);
+    for (const step of run) step(e);
     if (t < 1) {
       anim.frame = requestAnimationFrame(frame);
       return;
