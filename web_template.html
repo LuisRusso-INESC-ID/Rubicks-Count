@@ -31,9 +31,11 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .lead{color:var(--soft);margin:0 0 20px;max-width:62ch}
 .cube{width:100%;height:auto;display:block;
   touch-action:manipulation;user-select:none}
-.cube path,.cube circle{stroke:#000;stroke-width:.035}
-.cube .frame{stroke:none}
-.cube .centre{cursor:pointer;outline:none;
+.cube .sticker{stroke-width:.03}
+.cube .line{fill:none;stroke:#000;stroke-width:.035;
+  pointer-events:none}
+.cube .centre{stroke:#000;stroke-width:.035;
+  cursor:pointer;outline:none;
   -webkit-tap-highlight-color:transparent}
 .cube .centre:hover{filter:brightness(1.15)}
 .cube .centre:focus:not(:focus-visible){stroke:#000}
@@ -201,10 +203,16 @@ const slots = [];
 D.shapes.forEach((shapes, s) => {
   slots[s] = shapes.map((sh) => {
     const e = element(sh);
+    e.setAttribute("class", "sticker");
     svg.append(e);
     return e;
   });
 });
+for (const sh of D.outlines) {
+  const e = element(sh);
+  e.setAttribute("class", "line");
+  svg.append(e);
+}
 
 function bounds(shape) {
   if (shape.c) {
@@ -306,6 +314,7 @@ function render(moved) {
   slots.forEach((els, s) => {
     for (const e of els) {
       e.setAttribute("fill", D.colours[col[s]]);
+      if (s % 9 !== 4) e.setAttribute("stroke", D.colours[col[s]]);
       if (moved) {
         e.classList.remove("flash");
         void e.getBoundingClientRect();

@@ -15,9 +15,10 @@ and L appears at both ends of the row, joined by a band beyond the
 centre, so that it reads as one sticker.  The centre, the outer
 corners of the band and of the frame are rounded, the centre into
 semicircles at both ends.  The centres of the side faces are
-circles, to show that centres do not move, and the stickers of
-the edges are rounded trapezoids that narrow towards the centre of
-their face.
+circles, to show that centres do not move.  The stickers of a
+piece touch, with one outline around the piece: a corner is a
+square, an edge a rounded lozenge cut into two triangles that
+point at their centres.
 """
 
 import math
@@ -27,9 +28,9 @@ from cube import D_RING, U_RING
 BAND = 0.5
 RADIUS = 0.5
 CIRCLE = 0.44
-SHORT = 0.22
-EDGE_RADIUS = 0.08
-INNER_RADIUS = 0.28
+SIDE_RADIUS = 0.15
+APEX_RADIUS = 0.12
+ARC_STEPS = 8
 WIDTH = 12
 
 
@@ -58,23 +59,12 @@ def ring_shapes(order, base, ring, centre, band):
         elif f < 3:
             x0, x1 = face_x(f) + 2, face_x(f + 1) + 1
         else:
-            shapes[base + idx] = [
-                [
-                    (0, y_side, 0),
-                    (1, y_side, 0),
-                    (1, y_out, RADIUS),
-                    (WIDTH - 1, y_out, RADIUS),
-                    (WIDTH - 1, y_side, 0),
-                    (WIDTH, y_side, 0),
-                    (WIDTH, y_band, RADIUS),
-                    (0, y_band, RADIUS),
-                ]
-            ]
+            shapes[base + idx] = [band_shape(y_side, y_out, y_band)]
             continue
         if k % 2 == 0:
             shapes[base + idx] = [
-                trapezoid(
-                    (x0, y_side), (x1, y_side), (x0 + x1) / 2, y_mid
+                half(
+                    (x0, y_side), (x1, y_side), ((x0 + x1) / 2, y_mid)
                 )
             ]
             continue
@@ -83,23 +73,60 @@ def ring_shapes(order, base, ring, centre, band):
     return shapes, (WIDTH / 2, (y_mid + y_out) / 2)
 
 
-def trapezoid(a, b, tip_x, tip_y):
-    """Long side a b; the short side, of width 2 * SHORT, is centred
-    at (tip_x, tip_y).  All corners are rounded."""
-    n = math.hypot(b[0] - a[0], b[1] - a[1])
-    ux, uy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
-    r, s = EDGE_RADIUS, INNER_RADIUS
+def band_shape(y_side, y_out, y_band):
+    """The B-L corner sticker of U or D: both ends of the row and
+    the band beyond the centre that joins them."""
     return [
-        (a[0], a[1], r),
-        (b[0], b[1], r),
-        (tip_x + SHORT * ux, tip_y + SHORT * uy, s),
-        (tip_x - SHORT * ux, tip_y - SHORT * uy, s),
+        (0, y_side, 0),
+        (1, y_side, 0),
+        (1, y_out, RADIUS),
+        (WIDTH - 1, y_out, RADIUS),
+        (WIDTH - 1, y_side, 0),
+        (WIDTH, y_side, 0),
+        (WIDTH, y_band, RADIUS),
+        (0, y_band, RADIUS),
     ]
 
 
-# Edge stickers of a side face: the long side is the outer side of
-# the sticker, the short side is next to the centre.
-EDGE_TRAPEZOIDS = {
+def rhombus(a, b, apex):
+    """Rounded lozenge with diagonal a b and one apex; the other
+    apex is its mirror image in a b."""
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    other = (2 * mx - apex[0], 2 * my - apex[1])
+    s, p = SIDE_RADIUS, APEX_RADIUS
+    return [(*a, s), (*apex, p), (*b, s), (*other, p)]
+
+
+def arc_points(prev, v, nxt):
+    """Points of the rounded corner at v, from side prev to nxt."""
+    x, y, r = v
+    a, b = unit(v, prev), unit(v, nxt)
+    t, s = fillet(a, b, r)
+    cx, cy = x + s * (a[0] + b[0]), y + s * (a[1] + b[1])
+    start = math.atan2(y + t * a[1] - cy, x + t * a[0] - cx)
+    end = math.atan2(y + t * b[1] - cy, x + t * b[0] - cx)
+    delta = (end - start + math.pi) % (2 * math.pi) - math.pi
+    out = []
+    for k in range(ARC_STEPS + 1):
+        u = start + delta * k / ARC_STEPS
+        out.append((cx + r * math.cos(u), cy + r * math.sin(u), 0))
+    return out
+
+
+def half(a, b, apex):
+    """The half of rhombus(a, b, apex) on the side of apex."""
+    pa, pp, pb, po = rhombus(a, b, apex)
+    m = ARC_STEPS // 2
+    return (
+        arc_points(po, pa, pp)[m:]
+        + arc_points(pa, pp, pb)
+        + arc_points(pp, pb, po)[: m + 1]
+    )
+
+
+# Edge stickers of a side face: the diagonal of the lozenge on the
+# outer side of the sticker, and the apex next to the centre.
+EDGE_HALVES = {
     1: ((1, 0), (2, 0), (1.5, -1)),
     3: ((0, -1), (0, -2), (1, -1.5)),
     5: ((3, -1), (3, -2), (2, -1.5)),
@@ -114,13 +141,12 @@ def flat_shapes():
         for i in range(9):
             r, c = divmod(i, 3)
             shapes[9 * f + i] = [rect(x0 + c, -r - 1, x0 + c + 1, -r)]
-        for i, (a, b, tip) in EDGE_TRAPEZOIDS.items():
+        for i, (a, b, tip) in EDGE_HALVES.items():
             shapes[9 * f + i] = [
-                trapezoid(
+                half(
                     (x0 + a[0], a[1]),
                     (x0 + b[0], b[1]),
-                    x0 + tip[0],
-                    tip[1],
+                    (x0 + tip[0], tip[1]),
                 )
             ]
         shapes[9 * f + 4] = [("circle", x0 + 1.5, -1.5, CIRCLE)]
@@ -136,6 +162,27 @@ def flat_shapes():
     shapes.update(up)
     shapes.update(down)
     return shapes, labels
+
+
+def outlines():
+    """One outline per piece other than the centres."""
+    out = []
+    for f in range(4):
+        x0 = face_x(f)
+        out.append(rhombus((x0 + 1, 0), (x0 + 2, 0), (x0 + 1.5, -1)))
+        out.append(
+            rhombus((x0 + 1, -3), (x0 + 2, -3), (x0 + 1.5, -2))
+        )
+        if f:
+            out.append(rhombus((x0, -1), (x0, -2), (x0 + 1, -1.5)))
+        if f < 3:
+            out.append(rect(x0 + 2, -1, x0 + 4, 1))
+            out.append(rect(x0 + 2, -4, x0 + 4, -2))
+    out.append(half((0, -1), (0, -2), (1, -1.5)))
+    out.append(half((WIDTH, -1), (WIDTH, -2), (WIDTH - 1, -1.5)))
+    out.append(band_shape(-1, 2, 2 + BAND))
+    out.append(band_shape(-2, -5, -5 - BAND))
+    return out
 
 
 def unit(a, b):
@@ -209,8 +256,13 @@ def wrap(text, width=68):
 def sticker_lines(shapes):
     out = []
     for i in range(54):
+        cmd = "ct" if i % 9 == 4 else "st"
         for poly in shapes[i]:
-            out += wrap("\\cube@st{%d}{%s}%%" % (i + 1, path(poly)))
+            out += wrap(
+                "\\cube@%s{%d}{%s}%%" % (cmd, i + 1, path(poly))
+            )
+    for poly in outlines():
+        out += wrap("\\cube@ol{%s}%%" % path(poly))
     return out
 
 
@@ -287,8 +339,11 @@ HEADER = r"""%% cubedraw.sty -- generated by diagrams.py, do not edit.
     \expandafter\cube@parsei
   \fi}
 \def\cube@col#1{cube\csname cube@s@#1\endcsname}
-\def\cube@st#1#2{\filldraw[fill=\cube@col{#1},draw=black,
+\def\cube@st#1#2{\filldraw[fill=\cube@col{#1},
+  draw=\cube@col{#1},line width=.2pt] #2;}
+\def\cube@ct#1#2{\filldraw[fill=\cube@col{#1},draw=black,
   line width=.3pt] #2;}
+\def\cube@ol#1{\draw[line width=.3pt] #1;}
 \def\cube@inkW{black}\def\cube@inkY{black}\def\cube@inkX{black}
 \def\cube@inkO{white}\def\cube@inkG{white}
 \def\cube@inkR{white}\def\cube@inkB{white}

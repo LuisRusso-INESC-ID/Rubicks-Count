@@ -38,6 +38,7 @@ def data():
         },
         "shapes": [[shape(p) for p in shapes[i]] for i in range(54)],
         "frame": shape(diagrams.frame()),
+        "outlines": [shape(p) for p in diagrams.outlines()],
         "labels": {
             f: [num(x), num(y)] for f, (x, y) in labels.items()
         },
