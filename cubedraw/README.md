@@ -31,6 +31,9 @@ programs of a survey of human methods for the Rubik's Cube.
 Luís M. S. Russo.  Report problems and suggestions at
 <https://github.com/LuisRusso-INESC-ID/Rubicks-Count/issues>.
 
+Written with the help of Claude, an AI assistant, and
+reviewed by the author.
+
 ## Licence
 
 Copyright (c) 2026 Luís M. S. Russo.  Released under the MIT
