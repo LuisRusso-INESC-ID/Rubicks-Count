@@ -48,9 +48,14 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
   pointer-events:none;text-anchor:middle;dominant-baseline:central}
 #case-alg{white-space:pre-line;display:block;margin-top:4px}
 #case-alg .now{font-weight:800;color:var(--accent)}
-.flash{animation:flash .28s ease-out}
-@keyframes flash{from{opacity:.55}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+.cube.fade .sticker{transition:fill .2s,stroke .2s}
+.cube .patch{pointer-events:none}
+.cube .arrow.ink.hot{stroke:var(--accent);stroke-width:.11}
+.cube .arrow.casing.hot{stroke-width:.22}
+.cube text.cue{font-size:1.2px;fill:#fff;stroke:#000;
+  stroke-width:.07;paint-order:stroke;opacity:0}
+.cube text.cue.show{animation:cue .8s ease-out}
+@keyframes cue{0%,55%{opacity:.95}to{opacity:0}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
   margin:20px 0 12px}
 button{font:600 16px system-ui,sans-serif;min-height:44px;
@@ -2088,6 +2093,16 @@ D.shapes.forEach((shapes, s) => {
     return e;
   });
 });
+const sheet = document.createElementNS(NS, "g");
+sheet.setAttribute("clip-path", "url(#inside)");
+svg.append(sheet);
+const overlay = document.createElementNS(NS, "path");
+overlay.setAttribute("d", [D.frame, ...D.outlines]
+  .map((sh) => element(sh).getAttribute("d")).join(" "));
+overlay.setAttribute("fill", "#000");
+overlay.setAttribute("fill-rule", "evenodd");
+svg.append(overlay);
+for (let f = 0; f < 6; f++) svg.append(slots[9 * f + 4][0]);
 for (const sh of D.outlines) {
   const e = element(sh);
   e.setAttribute("class", "line");
@@ -2143,28 +2158,31 @@ function key(s, f, prime) {
 }
 
 const arrows = [];
+const arrowOf = {};
 
-function arrow(a, b) {
+function arrow(a, b, name) {
   const d = `M ${fmt(a)} L ${fmt(b)}`;
-  for (const cls of ["casing", "ink"]) {
+  arrowOf[name] = ["casing", "ink"].map((cls) => {
     const e = document.createElementNS(NS, "path");
     e.setAttribute("d", d);
     e.setAttribute("class", `arrow ${cls}`);
     if (cls === "ink") e.setAttribute("marker-end", "url(#head)");
     arrows.push(e);
-  }
+    return e;
+  });
 }
 
 function sideArrow(f, top, bottom, prime) {
   const [x, ya] = centre(top), yb = centre(bottom)[1];
-  arrow([x, ya + 0.25], [x, yb - 0.1]);
+  arrow([x, ya + 0.25], [x, yb - 0.1], f + (prime ? "'" : ""));
   key(top, f, prime);
 }
 
 function stripArrow(f, from, to, prime) {
   const a = centre(from), b = centre(to);
   const dir = Math.sign(b[0] - a[0]);
-  arrow([a[0] + 0.3 * dir, a[1]], [b[0] - 0.4 * dir, b[1]]);
+  arrow([a[0] + 0.3 * dir, a[1]], [b[0] - 0.4 * dir, b[1]],
+    f + (prime ? "'" : ""));
   key(from, f, prime);
 }
 
@@ -2172,7 +2190,13 @@ const defs = document.createElementNS(NS, "defs");
 defs.innerHTML = `<marker id="head" viewBox="0 0 10 10" refX="6"
   refY="5" markerWidth="4.5" markerHeight="4.5"
   orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"
-  fill="#000" stroke="#fff" stroke-width="1.5"/></marker>`;
+  fill="#000" stroke="#fff" stroke-width="1.5"/></marker>
+  <marker id="hot" viewBox="0 0 10 10" refX="6" refY="5"
+  markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#0045ad" stroke="#fff"
+  stroke-width="1.5"/></marker>
+  <clipPath id="inside"><path d="${element(D.frame)
+    .getAttribute("d")}"/></clipPath>`;
 svg.prepend(defs);
 
 for (const f of "LFRB") {
@@ -2194,6 +2218,7 @@ for (const f of FACES) {
   const small = bx1 - bx0 < 2 ? "small" : "big";
   labels[f] = [text(D.labels[f][0], -D.labels[f][1], f, small)];
 }
+const cueEl = text(0, 0, "", "cue");
 
 function colours() {
   const col = [];
@@ -2208,19 +2233,16 @@ function done(col) {
     || c === home[Math.floor(s / 9) * 9 + 4]);
 }
 
-function render(moved) {
+function fill(s, c) {
+  const e = slots[s][0];
+  e.setAttribute("fill", c);
+  if (s % 9 !== 4) e.setAttribute("stroke", c);
+}
+
+function render(fade) {
+  svg.classList.toggle("fade", !!fade);
   const col = colours();
-  slots.forEach((els, s) => {
-    for (const e of els) {
-      e.setAttribute("fill", D.colours[col[s]]);
-      if (s % 9 !== 4) e.setAttribute("stroke", D.colours[col[s]]);
-      if (moved) {
-        e.classList.remove("flash");
-        void e.getBoundingClientRect();
-        e.classList.add("flash");
-      }
-    }
-  });
+  col.forEach((c, s) => fill(s, D.colours[c]));
   for (const f of FACES) {
     const c = col[FACES.indexOf(f) * 9 + 4];
     for (const l of labels[f]) {
@@ -2235,6 +2257,164 @@ function render(moved) {
   document.getElementById("undo").disabled = !n || playing;
 }
 
+const SLIDE = 340;
+const WIDTH = 12;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let anim = null;
+
+const mul = (a, b) => [a[0] * b[0] + a[2] * b[1],
+  a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3],
+  a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4],
+  a[1] * b[4] + a[3] * b[5] + a[5]];
+const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4],
+  m[1] * x + m[3] * y + m[5]];
+const shift = (dx, dy) => [1, 0, 0, 1, dx, dy];
+const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const ease = (t) => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
+
+function rotation(deg, [cx, cy]) {
+  const r = deg * Math.PI / 180;
+  const c = Math.cos(r), s = Math.sin(r);
+  return mul(shift(cx, cy), mul([c, s, -s, c, 0, 0],
+    shift(-cx, -cy)));
+}
+
+function box(s) {
+  const [x, y, x1, y1] = bounds(D.shapes[s][0]);
+  return {x, y, w: x1 - x, h: y1 - y};
+}
+
+function near(x, to) {
+  return [-WIDTH, 0, WIDTH].reduce((o, v) =>
+    Math.abs(x + v - to) < Math.abs(x + o - to) ? v : o, 0);
+}
+
+function motion(m, k) {
+  if ("UD".includes(m)) {
+    const q = m === "U" ? -3 : 3;
+    const dx = k === 2 ? 2 * q : k === 1 ? q : -q;
+    return {at: (t) => shift(dx * t, 0), c: null};
+  }
+  const c = [D.labels[m][0], -D.labels[m][1]];
+  const deg = k === 3 ? -90 : 90 * k;
+  return {at: (t) => rotation(deg * t, c), c};
+}
+
+function corner(src, end, dst) {
+  const inv = (p) => {
+    const [a, b, c, d, e, f] = end;
+    const det = a * d - b * c;
+    const x = p[0] - e, y = p[1] - f;
+    return [(d * x - c * y) / det, (a * y - b * x) / det];
+  };
+  const p = inv([dst.x, dst.y]);
+  const q = inv([dst.x + dst.w, dst.y + dst.h]);
+  const r = {x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]),
+    w: Math.abs(q[0] - p[0]), h: Math.abs(q[1] - p[1])};
+  const sx = r.w / src.w, sy = r.h / src.h;
+  return [sx, 0, 0, sy, r.x - src.x * sx, r.y - src.y * sy];
+}
+
+function patches(m, k, before, moved) {
+  const mo = motion(m, k);
+  const end = mo.at(1);
+  const out = [];
+  for (const [s, d] of moved) {
+    const src = box(s);
+    const mid = src.x + src.w / 2;
+    if (mo.c) src.x += near(mid, mo.c[0]);
+    const dst = box(d);
+    const to = apply(end, [src.x + src.w / 2, src.y + src.h / 2]);
+    dst.x += near(dst.x + dst.w / 2, to[0]);
+    const k1 = corner(src, end, dst);
+    for (const off of [-WIDTH, 0, WIDTH]) {
+      const e = document.createElementNS(NS, "rect");
+      for (const [a, v] of Object.entries({x: src.x, y: src.y,
+        width: src.w, height: src.h, class: "patch",
+        fill: D.colours[before[s]], stroke: D.colours[before[s]],
+        "stroke-width": 0.05})) {
+        e.setAttribute(a, v);
+      }
+      sheet.append(e);
+      out.push({e, off, k1});
+    }
+  }
+  return {mo, out};
+}
+
+function finish() {
+  if (!anim) return;
+  cancelAnimationFrame(anim.frame);
+  sheet.replaceChildren();
+  anim = null;
+  render();
+}
+
+function slide(m, k, before, dur) {
+  const p = [...Array(54).keys()];
+  const perm = D.perms[m];
+  for (let i = 0; i < k; i++) {
+    p.forEach((v, s) => { p[s] = perm[v]; });
+  }
+  const moved = p.map((d, s) => [s, d]).filter(([s, d]) => s !== d);
+  render();
+  for (const [s] of moved) fill(s, "#000");
+  const {mo, out} = patches(m, k, before, moved);
+  const t0 = performance.now();
+  anim = {};
+  const frame = (now) => {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = ease(t);
+    const at = mo.at(e);
+    for (const {e: el, off, k1} of out) {
+      const mat = mul(shift(off, 0),
+        mul(at, lerp([1, 0, 0, 1, 0, 0], k1, e)));
+      el.setAttribute("transform", `matrix(${mat.join(" ")})`);
+    }
+    if (t < 1) {
+      anim.frame = requestAnimationFrame(frame);
+      return;
+    }
+    finish();
+  };
+  anim.frame = requestAnimationFrame(frame);
+}
+
+function cue(tok, m, k, dur) {
+  const name = k === 3 ? m + "'" : m;
+  const hot = arrowOf[name];
+  for (const e of Object.values(arrowOf).flat()) {
+    e.classList.remove("hot");
+    if (e.classList.contains("ink")) {
+      e.setAttribute("marker-end", "url(#head)");
+    }
+  }
+  clearTimeout(cue.timer);
+  if (hot) {
+    for (const e of hot) e.classList.add("hot");
+    hot[1].setAttribute("marker-end", "url(#hot)");
+    cue.timer = setTimeout(() => cue("", "", 0, 0),
+      Math.max(dur, 300));
+  }
+  if (!tok) return;
+  cueEl.textContent = tok;
+  cueEl.setAttribute("x", D.labels[m][0]);
+  cueEl.setAttribute("y", -D.labels[m][1]);
+  cueEl.classList.remove("show");
+  void cueEl.getBoundingClientRect();
+  cueEl.classList.add("show");
+}
+
+function show(m, k, before, dur) {
+  const tok = m + (k === 3 ? "'" : k === 2 ? "2" : "");
+  if (dur) cue(tok, m, k, dur);
+  if (!dur || dur < 90 || still.matches) {
+    render(true);
+    return;
+  }
+  slide(m, k, before, dur);
+}
+
 function parse(tok) {
   const k = tok.endsWith("'") ? 3 : tok.endsWith("2") ? 2 : 1;
   return [tok[0], k];
@@ -2245,11 +2425,13 @@ function turnBy(m, k) {
   for (let i = 0; i < k; i++) state = state.map((s) => p[s]);
 }
 
-function play(tok) {
+function play(tok, dur = SLIDE) {
+  finish();
+  const before = colours();
   const [m, k] = parse(tok);
   turnBy(m, k);
   hist.push(tok);
-  render(true);
+  show(m, k, before, dur);
 }
 
 function turn(f, prime) {
@@ -2257,11 +2439,12 @@ function turn(f, prime) {
 }
 
 function undo() {
-  const tok = hist.pop();
-  if (!tok || playing) return;
-  const [m, k] = parse(tok);
+  if (!hist.length || playing) return;
+  finish();
+  const before = colours();
+  const [m, k] = parse(hist.pop());
   turnBy(m, 4 - k);
-  render(true);
+  show(m, 4 - k, before, SLIDE);
 }
 
 function scramble() {
@@ -2272,7 +2455,7 @@ function scramble() {
       f = FACES[Math.floor(Math.random() * 6)];
     } while (f === last);
     last = f;
-    turn(f, Math.random() < 0.5);
+    play(f + (Math.random() < 0.5 ? "'" : ""), 0);
   }
 }
 
@@ -2326,6 +2509,7 @@ function algText(c) {
 
 function load(c) {
   if (playing) return;
+  finish();
   current = c;
   state = c.pos.slice();
   paint = c.col.split("");
@@ -2339,26 +2523,24 @@ function load(c) {
   render(true);
 }
 
-function stepAlg() {
+function stepAlg(dur = SLIDE) {
   if (!current || next >= current.alg.length) return;
-  play(current.alg[next++]);
+  play(current.alg[next++], dur);
   showNext();
 }
 
 function applyAlg() {
   if (!current || playing) return;
-  const left = current.alg.length - next;
-  const slow = !matchMedia("(prefers-reduced-motion: reduce)")
-    .matches;
-  if (!slow) {
-    while (next < current.alg.length) stepAlg();
+  if (still.matches) {
+    while (next < current.alg.length) stepAlg(0);
     return;
   }
+  const gap = Math.min(420, 20000 / (current.alg.length - next));
   playing = true;
   const tick = () => {
-    stepAlg();
+    stepAlg(gap * 0.85);
     if (next < current.alg.length) {
-      setTimeout(tick, Math.min(260, 20000 / left));
+      setTimeout(tick, gap);
       return;
     }
     playing = false;
@@ -2414,6 +2596,7 @@ for (const [title, letters] of GROUPS) {
 document.getElementById("undo").addEventListener("click", undo);
 document.getElementById("reset").addEventListener("click", () => {
   if (playing) return;
+  finish();
   state = [...Array(54).keys()];
   paint = D.solved.split("");
   hist = [];
