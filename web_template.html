@@ -158,9 +158,13 @@ function pathOf(poly) {
     }
     const a = unit(v, pts[(i + n - 1) % n]);
     const b = unit(v, pts[(i + 1) % n]);
-    const pin = [v[0] + r * a[0], v[1] + r * a[1]];
-    const pout = [v[0] + r * b[0], v[1] + r * b[1]];
-    const c = [v[0] + r * (a[0] + b[0]), v[1] + r * (a[1] + b[1])];
+    const half = Math.acos(a[0] * b[0] + a[1] * b[1]) / 2;
+    const t = r / Math.tan(half);
+    const s = r / Math.sin(half)
+      / Math.hypot(a[0] + b[0], a[1] + b[1]);
+    const pin = [v[0] + t * a[0], v[1] + t * a[1]];
+    const pout = [v[0] + t * b[0], v[1] + t * b[1]];
+    const c = [v[0] + s * (a[0] + b[0]), v[1] + s * (a[1] + b[1])];
     const cross = (pin[0] - c[0]) * (pout[1] - c[1])
       - (pin[1] - c[1]) * (pout[0] - c[0]);
     d += (i ? " L " : "M ") + fmt(pin)
