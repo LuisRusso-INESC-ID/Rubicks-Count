@@ -7,7 +7,8 @@
 <style>
 /* VOICE everyday: a toy beside a paper
    IDEA the printed net of the paper, made live
-   PICTURE the rectangular cube picture, large; centres are buttons
+   PICTURE the rectangular cube picture, large; stickers with
+     arrows are buttons
    COLOUR white ground (night #131313), black frame, cube colours
    TYPE the system sans, 800 for the title
    LAYOUT title, picture, controls, moves; one column at any width */
@@ -34,19 +35,19 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .cube .sticker{stroke-width:.03}
 .cube .line{fill:none;stroke:#000;stroke-width:.035;
   pointer-events:none}
-.cube .centre{stroke:#000;stroke-width:.035;
-  cursor:pointer;outline:none;
+.cube .centre{stroke:#000;stroke-width:.035}
+.cube .key{cursor:pointer;outline:none;
   -webkit-tap-highlight-color:transparent}
-.cube .centre:hover{filter:brightness(1.15)}
-.cube .centre:focus:not(:focus-visible){stroke:#000}
-.cube .centre:focus-visible{stroke:var(--accent);stroke-width:.1}
-.cube .cut{stroke:#000;stroke-width:.07;pointer-events:none}
+.cube .key:hover{filter:brightness(1.15)}
+.cube .key:focus-visible{stroke:var(--accent);stroke-width:.1}
+.cube .arrow{fill:none;stroke-linecap:round;pointer-events:none}
+.cube .arrow.casing{stroke:#fff;stroke-width:.17}
+.cube .arrow.ink{stroke:#000;stroke-width:.08}
 .cube text.small{font-size:.5px}
-.cube text.prime.small{font-size:.85px}
-.cube text.prime.big{font-size:1.1px}
 .cube text{font:800 .62px system-ui,sans-serif;
   pointer-events:none;text-anchor:middle;dominant-baseline:central}
 #case-alg{white-space:pre-line;display:block;margin-top:4px}
+#case-alg .now{font-weight:800;color:var(--accent)}
 .flash{animation:flash .28s ease-out}
 @keyframes flash{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}}
@@ -59,7 +60,6 @@ button:hover{border-color:var(--soft)}
 button:focus-visible{outline:3px solid var(--accent);
   outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
-.faces button{min-width:52px;padding:0 10px}
 .status{margin-left:auto;font-weight:600;white-space:nowrap}
 .moves{background:var(--panel);border:1px solid var(--line);
   border-radius:10px;padding:12px 14px;min-height:52px;
@@ -87,13 +87,13 @@ h3{font-size:17px;margin:18px 0 8px}
 <body>
 <main>
 <h1>Rubik's Count cube</h1>
-<p class="lead">The picture of the paper, playable.  Each centre is
-split in two: press its left half (the face letter) to turn the
-face clockwise, and its right half (the prime) to turn it
-counterclockwise.</p>
+<p class="lead">The picture of the paper, playable.  Press a
+sticker where an arrow starts to turn its face that way: the top
+corners of a side face, or the outer edges of the white and yellow
+strips.</p>
 <svg class="cube" id="cube" role="group"
-  aria-label="Cube picture; the centres turn their faces"></svg>
-<div class="bar faces" id="faces"></div>
+  aria-label="Cube picture; stickers with arrows turn their faces">
+</svg>
 <div class="bar">
   <button id="undo" type="button">Undo</button>
   <button id="scramble" type="button">Scramble</button>
@@ -105,6 +105,8 @@ counterclockwise.</p>
   <code id="case-alg"></code></div>
   <div class="bar">
     <button id="apply" type="button">Apply algorithm</button>
+    <button id="step" type="button"
+      aria-label="Apply the next move">&rarr;</button>
     <button id="again" type="button">Load again</button>
   </div>
 </div>
@@ -234,19 +236,24 @@ function bounds(shape) {
     Math.max(...ys)];
 }
 
-function clipRect(id, x, y, w, h) {
-  const c = document.createElementNS(NS, "clipPath");
-  c.id = id;
-  const r = document.createElementNS(NS, "rect");
-  for (const [k, v] of Object.entries({x, y, width: w, height: h})) {
-    r.setAttribute(k, v);
-  }
-  c.append(r);
-  defs.append(c);
+function text(x, y, s, cls) {
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x);
+  t.setAttribute("y", y);
+  t.setAttribute("class", cls);
+  t.textContent = s;
+  svg.append(t);
+  return t;
 }
 
-function button(e, f, prime) {
-  e.classList.add("centre");
+function centre(s) {
+  const [bx0, by0, bx1, by1] = bounds(D.shapes[s][0]);
+  return [(bx0 + bx1) / 2, (by0 + by1) / 2];
+}
+
+function key(s, f, prime) {
+  const e = slots[s][0];
+  e.classList.add("key");
   e.setAttribute("tabindex", "0");
   e.setAttribute("role", "button");
   e.setAttribute("aria-label", `Turn ${f} `
@@ -263,47 +270,57 @@ function button(e, f, prime) {
   });
 }
 
-function text(x, y, s, cls) {
-  const t = document.createElementNS(NS, "text");
-  t.setAttribute("x", x);
-  t.setAttribute("y", y);
-  t.setAttribute("class", cls);
-  t.textContent = s;
-  svg.append(t);
-  return t;
+const arrows = [];
+
+function arrow(a, b) {
+  const d = `M ${fmt(a)} L ${fmt(b)}`;
+  for (const cls of ["casing", "ink"]) {
+    const e = document.createElementNS(NS, "path");
+    e.setAttribute("d", d);
+    e.setAttribute("class", `arrow ${cls}`);
+    if (cls === "ink") e.setAttribute("marker-end", "url(#head)");
+    arrows.push(e);
+  }
+}
+
+function sideArrow(f, top, bottom, prime) {
+  const [x, ya] = centre(top), yb = centre(bottom)[1];
+  arrow([x, ya + 0.25], [x, yb - 0.1]);
+  key(top, f, prime);
+}
+
+function stripArrow(f, from, to, prime) {
+  const a = centre(from), b = centre(to);
+  const dir = Math.sign(b[0] - a[0]);
+  arrow([a[0] + 0.3 * dir, a[1]], [b[0] - 0.4 * dir, b[1]]);
+  key(from, f, prime);
 }
 
 const defs = document.createElementNS(NS, "defs");
+defs.innerHTML = `<marker id="head" viewBox="0 0 10 10" refX="6"
+  refY="5" markerWidth="4.5" markerHeight="4.5"
+  orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"
+  fill="#000" stroke="#fff" stroke-width="1.5"/></marker>`;
 svg.prepend(defs);
+
+for (const f of "LFRB") {
+  const b = FACES.indexOf(f) * 9;
+  sideArrow(f, b, b + 6, true);
+  sideArrow(f, b + 2, b + 8, false);
+}
+stripArrow("U", 3, 7, true);
+stripArrow("U", 5, 7, false);
+stripArrow("D", 48, 46, false);
+stripArrow("D", 50, 46, true);
+svg.append(...arrows);
+
 const labels = {};
 for (const f of FACES) {
   const s = FACES.indexOf(f) * 9 + 4;
-  const shape = D.shapes[s][0];
-  const [bx0, by0, bx1, by1] = bounds(shape);
-  const cx = D.labels[f][0], cy = -D.labels[f][1];
-  const h = by1 - by0 + 2;
-  clipRect(`l${f}`, bx0 - 1, by0 - 1, cx - bx0 + 1, h);
-  clipRect(`r${f}`, cx, by0 - 1, bx1 - cx + 1, h);
-  const left = slots[s][0];
-  const right = left.cloneNode();
-  left.after(right);
-  left.setAttribute("clip-path", `url(#l${f})`);
-  right.setAttribute("clip-path", `url(#r${f})`);
-  slots[s] = [left, right];
-  button(left, f, false);
-  button(right, f, true);
-  const cut = document.createElementNS(NS, "line");
-  for (const [k, v] of Object.entries({x1: cx, x2: cx, y1: by0,
-    y2: by1, class: "cut"})) {
-    cut.setAttribute(k, v);
-  }
-  svg.append(cut);
-  const small = bx1 - bx0 < 2;
-  const dx = small ? 0.22 : Math.min(1.2, (cx - bx0) / 2);
-  const size = small ? "small" : "big";
-  labels[f] = [text(cx - dx, cy, f, size),
-    text(cx + dx, cy + (small ? 0.2 : 0.26), "\u2032",
-      `prime ${size}`)];
+  slots[s][0].classList.add("centre");
+  const [bx0, , bx1] = bounds(D.shapes[s][0]);
+  const small = bx1 - bx0 < 2 ? "small" : "big";
+  labels[f] = [text(D.labels[f][0], -D.labels[f][1], f, small)];
 }
 
 function colours() {
@@ -395,6 +412,40 @@ function label(c) {
   return c.name || `${c.g}${c.n}`;
 }
 
+let next = 0;
+let tokEls = [];
+
+function token(tok) {
+  const e = document.createElement("span");
+  e.textContent = tok;
+  tokEls.push(e);
+  return e;
+}
+
+function showAlg(c) {
+  caseAlg.textContent = "";
+  tokEls = [];
+  const lines = c.steps
+    ? c.steps.map(([name, cost, toks]) => [`${name} (${cost}): `,
+      toks])
+    : [["", c.alg]];
+  lines.forEach(([head, toks], i) => {
+    if (i) caseAlg.append("\n");
+    caseAlg.append(head);
+    toks.forEach((tok, k) => {
+      if (k) caseAlg.append(" ");
+      caseAlg.append(token(tok));
+    });
+  });
+}
+
+function showNext() {
+  tokEls.forEach((e, i) => e.classList.toggle("now", i === next - 1));
+  const end = !current || next >= current.alg.length;
+  document.getElementById("step").disabled = end || playing;
+  document.getElementById("apply").disabled = end || playing;
+}
+
 function algText(c) {
   if (!c.steps) return c.alg.join(" ");
   return c.steps.map(([name, cost, toks]) =>
@@ -410,37 +461,48 @@ function load(c) {
   caseEl.hidden = false;
   caseName.textContent = `${label(c)}, ${c.len} move`
     + (c.len === 1 ? "" : "s");
-  caseAlg.textContent = algText(c);
+  showAlg(c);
+  next = 0;
+  showNext();
   render(true);
+}
+
+function stepAlg() {
+  if (!current || next >= current.alg.length) return;
+  play(current.alg[next++]);
+  showNext();
 }
 
 function applyAlg() {
   if (!current || playing) return;
-  const toks = current.alg;
+  const left = current.alg.length - next;
   const slow = !matchMedia("(prefers-reduced-motion: reduce)")
     .matches;
   if (!slow) {
-    toks.forEach(play);
+    while (next < current.alg.length) stepAlg();
     return;
   }
   playing = true;
-  let i = 0;
-  const step = () => {
-    play(toks[i++]);
-    if (i < toks.length) {
-      setTimeout(step, Math.min(260, 20000 / toks.length));
+  const tick = () => {
+    stepAlg();
+    if (next < current.alg.length) {
+      setTimeout(tick, Math.min(260, 20000 / left));
       return;
     }
     playing = false;
+    showNext();
     render();
   };
-  step();
+  tick();
 }
 
 document.getElementById("apply").addEventListener("click",
   applyAlg);
 document.getElementById("again").addEventListener("click",
   () => load(current));
+document.getElementById("step").addEventListener("click", () => {
+  if (!playing) stepAlg();
+});
 
 const GROUPS = [
   ["Beginner's method", "S"],
@@ -489,17 +551,6 @@ document.getElementById("reset").addEventListener("click", () => {
 });
 document.getElementById("scramble").addEventListener("click",
   scramble);
-
-const facesEl = document.getElementById("faces");
-for (const f of FACES) {
-  for (const prime of [false, true]) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = f + (prime ? "'" : "");
-    b.addEventListener("click", () => turn(f, prime));
-    facesEl.append(b);
-  }
-}
 
 document.addEventListener("keydown", (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;

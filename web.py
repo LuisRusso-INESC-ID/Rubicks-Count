@@ -1,9 +1,9 @@
 """Write web/index.html: the cube picture of the paper, playable.
 
 The page draws the same shapes as cubedraw.sty and turns faces
-with the move tables of cube.py.  Each centre is split in two:
-its left half turns the face clockwise, its right half
-counterclockwise.
+with the move tables of cube.py.  The stickers where its arrows
+start are buttons: the top corners of each side face and the
+outer edges of the U and D strips.
 """
 
 import json
