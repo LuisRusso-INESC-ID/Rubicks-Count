@@ -51,8 +51,7 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .cube.fade .sticker{transition:fill .2s,stroke .2s}
 .cube .patch{pointer-events:none}
 .cube .centre{transition:fill .3s}
-.cube:not(.roux) .head,.cube:not(.roux) text.rot,
-.cube.roux text.face{display:none}
+.cube:not(.roux) .head,.cube:not(.roux) text.rot{display:none}
 .cube:not(.roux) .key.slice{cursor:default;filter:none}
 #roux[aria-pressed=true]{background:var(--accent);color:#fff;
   border-color:var(--accent)}
@@ -2201,6 +2200,7 @@ function arrow(a, b, name) {
 function sideArrow(f, top, bottom, prime) {
   const [x, ya] = centre(top), yb = centre(bottom)[1];
   arrow([x, ya + 0.25], [x, yb - 0.1], f + (prime ? "'" : ""));
+  tag(top, name(f, prime), x, ya - 0.13, "small");
   key(top, f, prime);
 }
 
@@ -2215,7 +2215,15 @@ function spinHead(x, y, dir) {
   arrowOf[dir < 0 ? "y" : "y'"] = [e];
 }
 
-const mLabels = [];
+const tags = [];
+
+function name(f, prime) {
+  return f + (prime ? "\u2032" : "");
+}
+
+function tag(s, str, x, y, cls) {
+  tags.push([s, text(x, y, str, cls)]);
+}
 
 function sliceHead(s, prime) {
   const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
@@ -2229,7 +2237,7 @@ function sliceHead(s, prime) {
   arrows.push(e);
   arrowOf["M" + (prime ? "'" : "")] = [e];
   const y = base + (prime ? 0.3 : -0.27);
-  mLabels.push([s, text(x, y, prime ? "M\u2032" : "M", "small rot")]);
+  tag(s, name("M", prime), x, y, "small rot");
   key(s, "M", prime);
 }
 
@@ -2238,6 +2246,7 @@ function stripArrow(f, from, to, prime) {
   const dir = Math.sign(b[0] - a[0]);
   arrow([a[0] + 0.3 * dir, a[1]], [b[0] - 0.4 * dir, b[1]],
     f + (prime ? "'" : ""));
+  tag(from, name(f, prime), a[0] - 0.12 * dir, a[1], "small");
   key(from, f, prime);
 }
 
@@ -2277,8 +2286,7 @@ for (const f of FACES) {
   const small = bx1 - bx0 < 2 ? "small" : "big";
   const [x, y] = [D.labels[f][0], -D.labels[f][1]];
   const rot = ROT[f];
-  labels[f] = [text(x, y, f, `${small} face`),
-    text(x, y, rot, `${small} rot`)];
+  labels[f] = [text(x, y, rot, `${small} rot`)];
   if ("UD".includes(f)) spinHead(x, y, f === "U" ? -1 : 1);
 }
 const cueEl = text(0, 0, "", "cue");
@@ -2317,7 +2325,7 @@ function render(fade) {
       l.setAttribute("fill", "WYX".includes(c) ? "#000" : "#fff");
     }
   }
-  for (const [s, l] of mLabels) {
+  for (const [s, l] of tags) {
     l.setAttribute("fill", "WYX".includes(col[s]) ? "#000" : "#fff");
   }
   movesEl.textContent = hist.join(" ");
