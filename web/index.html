@@ -50,6 +50,11 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 #case-alg .now{font-weight:800;color:var(--accent)}
 .cube.fade .sticker{transition:fill .2s,stroke .2s}
 .cube .patch{pointer-events:none}
+.cube .centre{transition:fill .3s}
+.cube:not(.roux) .slice{display:none}
+.cube:not(.roux) .key.slice{cursor:default;filter:none}
+#roux[aria-pressed=true]{background:var(--accent);color:#fff;
+  border-color:var(--accent)}
 .cube .arrow.ink.hot{stroke:var(--accent);stroke-width:.11}
 .cube .arrow.casing.hot{stroke-width:.22}
 .cube text.cue{font-size:1.2px;fill:#fff;stroke:#000;
@@ -103,6 +108,7 @@ strips.</p>
   <button id="undo" type="button">Undo</button>
   <button id="scramble" type="button">Scramble</button>
   <button id="reset" type="button">Reset</button>
+  <button id="roux" type="button" aria-pressed="false">Roux</button>
   <span class="status" id="status" aria-live="polite"></span>
 </div>
 <div class="current" id="current" hidden>
@@ -119,7 +125,12 @@ strips.</p>
 <p class="help">Keys: <kbd>U</kbd> <kbd>L</kbd> <kbd>F</kbd>
 <kbd>R</kbd> <kbd>B</kbd> <kbd>D</kbd> turn a face clockwise,
 with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
-undoes.  Moves are in Singmaster's notation.</p>
+undoes.  Press Roux to add the middle layer M, which turns like
+L: arrows down the middle of F (M) and of B (M&prime;), and the
+key <kbd>M</kbd>.  The centres rotate the whole cube: R and L
+give x and x&prime;, U and D give y and y&prime;, F and B give z
+and z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
+<kbd>Z</kbd>.  Moves are in Singmaster's notation.</p>
 <section class="cases">
 <h2>Cases from the paper</h2>
 <p class="lead">Every entry of the algorithm tables of the paper,
@@ -2138,18 +2149,25 @@ function centre(s) {
   return [(bx0 + bx1) / 2, (by0 + by1) / 2];
 }
 
+let roux = false;
+
 function key(s, f, prime) {
   const e = slots[s][0];
+  const slice = f === "M";
   e.classList.add("key");
-  e.setAttribute("tabindex", "0");
+  if (slice) e.classList.add("slice");
+  e.setAttribute("tabindex", slice ? "-1" : "0");
   e.setAttribute("role", "button");
-  e.setAttribute("aria-label", `Turn ${f} `
-    + (prime ? "counterclockwise" : "clockwise"));
+  e.setAttribute("aria-label", !FACES.includes(f)
+    ? `${"xyz".includes(f) ? "Rotate the cube" : "Turn"} `
+      + f + (prime ? "\u2032" : "")
+    : `Turn ${f} ` + (prime ? "counterclockwise" : "clockwise"));
   e.addEventListener("click", (ev) => {
     if (ev.detail) e.blur();
-    turn(f, prime);
+    if (!slice || roux) turn(f, prime);
   });
   e.addEventListener("keydown", (ev) => {
+    if (slice && !roux) return;
     if (ev.key === "Enter" || ev.key === " ") {
       ev.preventDefault();
       turn(f, prime);
@@ -2162,10 +2180,11 @@ const arrowOf = {};
 
 function arrow(a, b, name) {
   const d = `M ${fmt(a)} L ${fmt(b)}`;
+  const slice = !FACES.includes(name[0]);
   arrowOf[name] = ["casing", "ink"].map((cls) => {
     const e = document.createElementNS(NS, "path");
     e.setAttribute("d", d);
-    e.setAttribute("class", `arrow ${cls}`);
+    e.setAttribute("class", `arrow ${cls}` + (slice ? " slice" : ""));
     if (cls === "ink") e.setAttribute("marker-end", "url(#head)");
     arrows.push(e);
     return e;
@@ -2176,6 +2195,12 @@ function sideArrow(f, top, bottom, prime) {
   const [x, ya] = centre(top), yb = centre(bottom)[1];
   arrow([x, ya + 0.25], [x, yb - 0.1], f + (prime ? "'" : ""));
   key(top, f, prime);
+}
+
+function sliceArrow(top, bottom, prime) {
+  const [x, ya] = centre(top), yb = centre(bottom)[1];
+  arrow([x, ya + 0.25], [x, yb - 0.1], "M" + (prime ? "'" : ""));
+  key(top, "M", prime);
 }
 
 function stripArrow(f, from, to, prime) {
@@ -2204,6 +2229,8 @@ for (const f of "LFRB") {
   sideArrow(f, b, b + 6, true);
   sideArrow(f, b + 2, b + 8, false);
 }
+sliceArrow(19, 25, false);
+sliceArrow(37, 43, true);
 stripArrow("U", 3, 7, true);
 stripArrow("U", 5, 7, false);
 stripArrow("D", 48, 46, false);
@@ -2219,6 +2246,11 @@ for (const f of FACES) {
   labels[f] = [text(D.labels[f][0], -D.labels[f][1], f, small)];
 }
 const cueEl = text(0, 0, "", "cue");
+for (const [f, m, prime] of [["U", "y", false], ["D", "y", true],
+  ["R", "x", false], ["L", "x", true], ["F", "z", false],
+  ["B", "z", true]]) {
+  key(FACES.indexOf(f) * 9 + 4, m, prime);
+}
 
 function colours() {
   const col = [];
@@ -2289,11 +2321,19 @@ function near(x, to) {
     Math.abs(x + v - to) < Math.abs(x + o - to) ? v : o, 0);
 }
 
+const AXIS = {x: "R", y: "U", z: "F"};
+
+function at(m) {
+  const f = AXIS[m] || m.toUpperCase();
+  return FACES.includes(f) ? D.labels[f] : D.labels.F;
+}
+
 function motion(m, k) {
-  if ("UD".includes(m)) {
-    const q = m === "U" ? -3 : 3;
+  if (!"ULFRBDy".includes(m)) return {at: () => [1, 0, 0, 1, 0, 0]};
+  if ("UDy".includes(m)) {
+    const q = m === "D" ? 3 : -3;
     const dx = k === 2 ? 2 * q : k === 1 ? q : -q;
-    return {at: (t) => shift(dx * t, 0), c: null};
+    return {at: (t) => shift(dx * t, 0)};
   }
   const c = [D.labels[m][0], -D.labels[m][1]];
   const deg = k === 3 ? -90 : 90 * k;
@@ -2356,7 +2396,8 @@ function slide(m, k, before, dur) {
   for (let i = 0; i < k; i++) {
     p.forEach((v, s) => { p[s] = perm[v]; });
   }
-  const moved = p.map((d, s) => [s, d]).filter(([s, d]) => s !== d);
+  const moved = p.map((d, s) => [s, d])
+    .filter(([s, d]) => s !== d && s % 9 !== 4);
   render();
   for (const [s] of moved) fill(s, "none");
   const {mo, out} = patches(m, k, before, moved);
@@ -2398,8 +2439,8 @@ function cue(tok, m, k, dur) {
   }
   if (!tok) return;
   cueEl.textContent = tok;
-  cueEl.setAttribute("x", D.labels[m][0]);
-  cueEl.setAttribute("y", -D.labels[m][1]);
+  cueEl.setAttribute("x", at(m)[0]);
+  cueEl.setAttribute("y", -at(m)[1]);
   cueEl.classList.remove("show");
   void cueEl.getBoundingClientRect();
   cueEl.classList.add("show");
@@ -2594,6 +2635,15 @@ for (const [title, letters] of GROUPS) {
 }
 
 document.getElementById("undo").addEventListener("click", undo);
+const rouxEl = document.getElementById("roux");
+rouxEl.addEventListener("click", () => {
+  roux = !roux;
+  rouxEl.setAttribute("aria-pressed", roux);
+  svg.classList.toggle("roux", roux);
+  for (const e of svg.querySelectorAll(".key.slice")) {
+    e.setAttribute("tabindex", roux ? "0" : "-1");
+  }
+});
 document.getElementById("reset").addEventListener("click", () => {
   if (playing) return;
   finish();
@@ -2612,8 +2662,11 @@ document.addEventListener("keydown", (ev) => {
   if (ev.target.closest && ev.target.closest("button")) {
     if (ev.key === "Enter" || ev.key === " ") return;
   }
-  const f = ev.key.toUpperCase();
-  if (FACES.includes(f) && ev.key.length === 1) {
+  const low = ev.key.toLowerCase();
+  const f = "xyz".includes(low) ? low : ev.key.toUpperCase();
+  const ok = FACES.includes(f) || "xyz".includes(f)
+    || (f === "M" && roux);
+  if (ok && ev.key.length === 1) {
     ev.preventDefault();
     turn(f, ev.shiftKey);
   } else if (ev.key === "Backspace") {
