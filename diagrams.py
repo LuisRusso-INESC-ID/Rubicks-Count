@@ -15,7 +15,8 @@ and L appears at both ends of the row, joined by a band beyond the
 centre, so that it reads as one sticker.  The centre, the outer
 corners of the band and of the frame are rounded, the centre into
 semicircles at both ends.  The centres of the side faces are
-circles, to show that centres do not move.
+circles, to show that centres do not move, and the stickers of
+the edges are triangles that point at the centre of their face.
 """
 
 import math
@@ -67,9 +68,31 @@ def ring_shapes(order, base, ring, centre, band):
                 ]
             ]
             continue
+        if k % 2 == 0:
+            shapes[base + idx] = [
+                triangle(
+                    (x0, y_side), (x1, y_side), (x0 + x1) / 2, y_mid
+                )
+            ]
+            continue
         shapes[base + idx] = [rect(x0, y_side, x1, y_mid)]
     shapes[base + 4] = [rect(1, y_mid, WIDTH - 1, y_out, RADIUS)]
     return shapes, (WIDTH / 2, (y_mid + y_out) / 2)
+
+
+def triangle(a, b, tip_x, tip_y):
+    """Base a b, apex at (tip_x, tip_y)."""
+    return [(a[0], a[1], 0), (b[0], b[1], 0), (tip_x, tip_y, 0)]
+
+
+# Edge stickers of a side face: base on the outer side, apex at the
+# middle of the side next to the centre.
+EDGE_TRIANGLES = {
+    1: ((1, 0), (2, 0), (1.5, -1)),
+    3: ((0, -1), (0, -2), (1, -1.5)),
+    5: ((3, -1), (3, -2), (2, -1.5)),
+    7: ((1, -3), (2, -3), (1.5, -2)),
+}
 
 
 def flat_shapes():
@@ -79,6 +102,14 @@ def flat_shapes():
         for i in range(9):
             r, c = divmod(i, 3)
             shapes[9 * f + i] = [rect(x0 + c, -r - 1, x0 + c + 1, -r)]
+        for i, (a, b, tip) in EDGE_TRIANGLES.items():
+            shapes[9 * f + i] = [
+                [
+                    (x0 + a[0], a[1], 0),
+                    (x0 + b[0], b[1], 0),
+                    (x0 + tip[0], tip[1], 0),
+                ]
+            ]
         shapes[9 * f + 4] = [("circle", x0 + 1.5, -1.5, CIRCLE)]
         labels["LFRB"[f - 1]] = (x0 + 1.5, -1.5)
     top = GAP
