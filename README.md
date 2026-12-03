@@ -4,6 +4,10 @@ Exact worst case and average number of moves of four human
 methods for the Rubik's Cube: the beginner's method, CFOP, Petrus
 and Roux.
 
+Try the cube online, with every case of the paper's algorithm
+tables and the worst case certificates:
+<https://luisrusso-inesc-id.github.io/Rubicks-Count/web/>
+
 | Method | Worst (HTM) | Mean (HTM) | Worst (STM) | Mean (STM) |
 |--------|------------:|-----------:|------------:|-----------:|
 | Beginner's | 246     | 150.52     |             |            |
