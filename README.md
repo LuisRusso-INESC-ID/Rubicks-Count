@@ -34,6 +34,9 @@ a scramble that needs exactly the worst case, and a short
   `neutral.json` (`make neutral`, about 11 minutes)
 - `diagrams.py`: the TikZ package `cubedraw.sty` (the
   rectangular picture)
+- `cubedraw/`: that package as it goes to CTAN, with its
+  documentation; `make ctan` rebuilds it and writes
+  `cubedraw.zip`
 - `report.py`: writes the generated parts of the paper
 - `web.py`: writes `web/index.html` from `web_template.html`, the
   cube picture as a page: press a centre to turn its face
@@ -46,6 +49,7 @@ Needs Python 3 and NumPy.
     make paper PAPER=../paper # cubedraw.sty and gen/*.tex
     make neutral              # neutral.json, about 11 minutes
     make web                  # web/index.html, the playable cube
+    make ctan                 # cubedraw.zip, for CTAN
 
 `python3 beginner.py`, `cfop.py`, `petrus.py` and `roux.py` print
 the counts of each step; `python3 certify.py` prints the
