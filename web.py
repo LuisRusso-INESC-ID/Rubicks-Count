@@ -8,8 +8,9 @@ counterclockwise.
 
 import json
 import os
-import textwrap
 
+import algsets
+import certify
 import diagrams
 import report
 from cube import BASIC, PERM, SOLVED, colors, fmt
@@ -47,7 +48,7 @@ def data():
             f: [num(x), num(y)] for f, (x, y) in labels.items()
         },
         "perms": {m: list(PERM[(m, 1)]) for m in BASIC},
-        "cases": cases(),
+        "cases": cases() + certificates(),
     }
 
 
@@ -71,9 +72,53 @@ def cases():
     return out
 
 
+def name_of(cert):
+    return f"{cert['method']}, {cert['metric'].upper()}"
+
+
+def certificates():
+    out = []
+    for n, cert in enumerate(certify.all_certificates(), 1):
+        state = cert["state"]
+        painted = colors(state)
+        toks, steps = [], []
+        for name, cost, seq in cert["rows"]:
+            seq = algsets.clean(seq)
+            toks += seq
+            steps.append([name, cost, fmt(seq).split()])
+        out.append(
+            {
+                "g": "W",
+                "n": n,
+                "len": cert["total"],
+                "name": name_of(cert),
+                "pos": list(state),
+                "col": "".join(painted[s] for s in state),
+                "alg": fmt(toks).split(),
+                "steps": steps,
+            }
+        )
+    return out
+
+
+def wrap_json(text, width):
+    """Break JSON into lines at commas outside strings."""
+    lines, start, last, quoted = [], 0, None, False
+    for i, ch in enumerate(text):
+        if ch == '"' and text[i - 1] != "\\":
+            quoted = not quoted
+        elif ch == "," and not quoted:
+            last = i + 1
+        if i - start >= width and last and last > start:
+            lines.append(text[start:last].strip())
+            start = last
+    lines.append(text[start:].strip())
+    return lines
+
+
 def page():
     text = json.dumps(data(), separators=(", ", ": "))
-    body = "\n".join(textwrap.wrap(text, 68, break_long_words=False))
+    body = "\n".join(wrap_json(text, 68))
     with open(os.path.join(HERE, "web_template.html")) as f:
         return f.read().replace("__DATA__", body)
 

@@ -23,7 +23,7 @@ import roux
 import solver
 from algsets import CROSS, F2B, SLOTS, invert, table
 from cube import FACES, SOLVED, apply, colors, fmt, inverse, parse
-from pieces import CORNERS, EDGES, htm, slots
+from pieces import CORNERS, EDGES, htm, ref, slots
 
 CENTRES = list(FACES)
 PIECE_OF = {}
@@ -578,63 +578,221 @@ def certificates(out):
     write(out, "certificates.tex", "\n".join(parts))
 
 
-def beginner_pictures():
-    first = CROSS + ["DFR", "DFL", "DBL", "DBR"] + CENTRES
+def oriented(pic, edges):
+    """Show the reference sticker of each edge, solved."""
+    out = list(pic)
+    solved = colors(SOLVED)
+    for e in edges:
+        out[ref(e)] = solved[ref(e)]
+    return "".join(out)
+
+
+LL_CORNERS = ["UFR", "UFL", "UBL", "UBR"]
+LL_EDGES = ["UF", "UL", "UB", "UR"]
+TWISTED = "R' D' R D R' D' R D U " + "R' D' R D " * 4 + "U'"
+
+
+def beginner_goals():
+    cross = CROSS + CENTRES
+    first = cross + beginner.D_CORNERS
     two = CROSS + SLOTS + CENTRES
-    white = list(paint(SOLVED, two))
-    for s in (1, 3, 5, 7):
-        white[s] = "W"
     return [
-        paint(SOLVED, CROSS + CENTRES),
-        paint(SOLVED, first),
-        paint(SOLVED, two),
-        "".join(white),
-        paint(SOLVED, two + LL[4:]),
-        colors(SOLVED),
+        ("Cross", paint(SOLVED, cross)),
+        ("First layer corners", paint(SOLVED, first)),
+        ("Middle layer", paint(SOLVED, two)),
+        ("White cross", oriented(paint(SOLVED, two), LL_EDGES)),
+        ("Last layer edges", paint(SOLVED, two + LL_EDGES)),
+        ("Corner positions", colors(apply(SOLVED, parse(TWISTED)))),
+        ("Corner twists", colors(SOLVED)),
     ]
+
+
+def cfop_goals():
+    two = CROSS + SLOTS + CENTRES
+    return [
+        ("Cross", paint(SOLVED, CROSS + CENTRES)),
+        ("First two layers", paint(SOLVED, two)),
+        ("OLL", paint(SOLVED, two, True)),
+        ("PLL", colors(SOLVED)),
+    ]
+
+
+def petrus_goals():
+    a = petrus.BLOCK222 + CENTRES
+    b = a + petrus.BLOCK223
+    rest = [e for e in EDGES if e not in b]
+    t = b + petrus.F2L_RU
+    return [
+        ("$2{\\times}2{\\times}2$ block", paint(SOLVED, a)),
+        ("$2{\\times}2{\\times}3$ block", paint(SOLVED, b)),
+        ("Edge orientation", oriented(paint(SOLVED, b), rest)),
+        ("F2L with R and U", oriented(paint(SOLVED, t), LL_EDGES)),
+        ("OCLL", paint(SOLVED, t, True)),
+        ("PLL", colors(SOLVED)),
+    ]
+
+
+def roux_goals():
+    fb = roux.FB + ["L"]
+    sb = fb + roux.SB + ["R"]
+    cm = sb + LL_CORNERS
+    six = LL_EDGES + ["DF", "DB"]
+    return [
+        ("First block", paint(SOLVED, fb)),
+        ("Second block", paint(SOLVED, sb)),
+        ("CMLL", paint(SOLVED, cm)),
+        ("4a. Edge orientation", oriented(paint(SOLVED, cm), six)),
+        (
+            "4b. UL and UR",
+            oriented(paint(SOLVED, cm + ["UL", "UR"]), six),
+        ),
+        ("4c. Last four edges", colors(SOLVED)),
+    ]
+
+
+def goal_box(n, title, pic):
+    if not title[0].isdigit():
+        title = f"{n}. {title}"
+    return (
+        "\\begin{minipage}[t]{0.24\\linewidth}\\centering\n"
+        f"  \\small\\strut {title}\\\\[2pt]\n"
+        f"  \\cubeflat[scale=1.15]{{{pic}}}\n"
+        "\\end{minipage}%"
+    )
+
+
+def goal_figure(goals):
+    boxes = [goal_box(n, t, p) for n, (t, p) in enumerate(goals, 1)]
+    rows = [boxes[k : k + 4] for k in range(0, len(boxes), 4)]
+    gap = "\n\\hspace{0.01\\linewidth}%\n"
+    return "\n\\par\\medskip\n".join(gap.join(r) for r in rows) + "\n"
+
+
+def sticker(x, y, c, w=1, h=1):
+    return "\\filldraw[fill=cube%s] (%g,%g) rectangle +(%g,%g);" % (
+        c,
+        x,
+        y,
+        w,
+        h,
+    )
+
+
+def face_grid(col, f, x0, y0):
+    out = []
+    for k in range(9):
+        r, c = divmod(k, 3)
+        out.append(sticker(x0 + c, y0 - r - 1, col[9 * f + k]))
+    return out
+
+
+NET = {
+    "U": (3, 0),
+    "L": (0, -3),
+    "F": (3, -3),
+    "R": (6, -3),
+    "B": (9, -3),
+    "D": (3, -6),
+}
+
+
+def net_picture(col):
+    out = []
+    for f, (x, y) in NET.items():
+        out += face_grid(col, FACES.index(f), x, y)
+    return out
+
+
+def skew(x, y, z):
+    d = 3 - z
+    return (round(x + 0.5 * d, 3), round(y + 0.4 * d, 3))
+
+
+def quad(pts, c):
+    path = " -- ".join("(%g,%g)" % skew(*p) for p in pts)
+    return "\\filldraw[fill=cube%s] %s -- cycle;" % (c, path)
+
+
+def iso_picture(col):
+    out = []
+    for k in range(9):
+        r, c = divmod(k, 3)
+        y = 2 - r
+        out.append(
+            quad(
+                [
+                    (c, y, 3),
+                    (c + 1, y, 3),
+                    (c + 1, y + 1, 3),
+                    (c, y + 1, 3),
+                ],
+                col[18 + k],
+            )
+        )
+        out.append(
+            quad(
+                [
+                    (3, y, 3 - c),
+                    (3, y, 2 - c),
+                    (3, y + 1, 2 - c),
+                    (3, y + 1, 3 - c),
+                ],
+                col[27 + k],
+            )
+        )
+        out.append(
+            quad(
+                [
+                    (c, 3, r),
+                    (c + 1, 3, r),
+                    (c + 1, 3, r + 1),
+                    (c, 3, r + 1),
+                ],
+                col[k],
+            )
+        )
+    return out
+
+
+def top_picture(col):
+    out = face_grid(col, 0, 0, 0)
+    t = 0.35
+    for c in range(3):
+        out.append(sticker(c, -3 - 0.1 - t, col[18 + c], 1, t))
+        out.append(sticker(2 - c, 0.1, col[36 + c], 1, t))
+        out.append(sticker(-0.1 - t, -c - 1, col[9 + c], t, 1))
+        out.append(sticker(3.1, c - 3, col[27 + c], t, 1))
+    return out
+
+
+def alternatives(col):
+    pics = [
+        ("net", net_picture(col), 0.3),
+        ("perspective", iso_picture(col), 0.55),
+        ("top view", top_picture(col), 0.55),
+    ]
+    out = []
+    for name, cmds, scale in pics:
+        body = "\n".join("  " + c for c in cmds)
+        out.append(
+            "\\begin{minipage}[b]{0.32\\linewidth}\\centering\n"
+            f"\\begin{{tikzpicture}}[scale={scale},line width=.3pt]\n"
+            f"{body}\n\\end{{tikzpicture}}\\\\[2pt]\n"
+            f"\\small {name}\n\\end{{minipage}}"
+        )
+    return "\\hfill\n".join(out) + "\n"
 
 
 def step_pictures(out):
-    body = "\\hfill\n".join(
-        "\\cubeflat[scale=1.7]{%s}%s"
-        % (s, "\\par\\medskip" * (i == 2))
-        for i, s in enumerate(beginner_pictures())
-    )
-    write(
-        out,
-        "pics-beginner.tex",
-        body.replace("\\par\\medskip\\hfill", "\\par\\medskip")
-        + "\n",
-    )
-    centres = CENTRES
-    cfop_states = [CROSS + centres, CROSS + SLOTS + centres]
-    pics = [paint(SOLVED, k) for k in cfop_states]
-    pics.append(paint(SOLVED, CROSS + SLOTS + centres, True))
-    pics.append(colors(SOLVED))
-    blocks = [
-        petrus.BLOCK222,
-        petrus.BLOCK222 + petrus.BLOCK223,
-        petrus.BLOCK222 + petrus.BLOCK223 + petrus.F2L_RU,
-    ]
-    ppics = [paint(SOLVED, b + centres) for b in blocks]
-    ppics.append(paint(SOLVED, blocks[-1] + centres, True))
-    fb = roux.FB + ["L"]
-    sb = fb + roux.SB + ["R"]
-    rpics = [
-        paint(SOLVED, fb),
-        paint(SOLVED, sb),
-        paint(SOLVED, sb + ["UFR", "UFL", "UBL", "UBR"]),
-    ]
-    rpics.append(colors(SOLVED))
-    for name, states in (
-        ("cfop", pics),
-        ("petrus", ppics),
-        ("roux", rpics),
+    for name, goals in (
+        ("beginner", beginner_goals()),
+        ("cfop", cfop_goals()),
+        ("petrus", petrus_goals()),
+        ("roux", roux_goals()),
     ):
-        body = "\\hfill\n".join(
-            "\\cubeflat[scale=1.7]{%s}" % s for s in states
-        )
-        write(out, "pics-%s.tex" % name, body + "\n")
+        write(out, "pics-%s.tex" % name, goal_figure(goals))
+    after_r = colors(apply(SOLVED, parse("R")))
+    write(out, "pics-alternatives.tex", alternatives(after_r))
 
 
 def main(paper):

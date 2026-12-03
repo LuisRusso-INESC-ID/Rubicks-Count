@@ -46,6 +46,7 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .cube text.prime.big{font-size:1.1px}
 .cube text{font:800 .62px system-ui,sans-serif;
   pointer-events:none;text-anchor:middle;dominant-baseline:central}
+#case-alg{white-space:pre-line;display:block;margin-top:4px}
 .flash{animation:flash .28s ease-out}
 @keyframes flash{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}}
@@ -114,7 +115,8 @@ with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
 undoes.  Moves are in Singmaster's notation.</p>
 <section class="cases">
 <h2>Cases from the paper</h2>
-<p class="lead">Every entry of the algorithm tables of the paper.
+<p class="lead">Every entry of the algorithm tables of the paper,
+and the worst case certificates.
 Press one to load its case, with the stickers that do not matter
 in grey; the grey stickers move with their pieces.  Then apply its
 algorithm, or try your own moves.  The status says done when every
@@ -389,6 +391,16 @@ const caseEl = document.getElementById("current");
 const caseName = document.getElementById("case-name");
 const caseAlg = document.getElementById("case-alg");
 
+function label(c) {
+  return c.name || `${c.g}${c.n}`;
+}
+
+function algText(c) {
+  if (!c.steps) return c.alg.join(" ");
+  return c.steps.map(([name, cost, toks]) =>
+    `${name} (${cost}): ${toks.join(" ")}`).join("\n");
+}
+
 function load(c) {
   if (playing) return;
   current = c;
@@ -396,9 +408,9 @@ function load(c) {
   paint = c.col.split("");
   hist = [];
   caseEl.hidden = false;
-  caseName.textContent = `${c.g}${c.n}, ${c.len} move`
+  caseName.textContent = `${label(c)}, ${c.len} move`
     + (c.len === 1 ? "" : "s");
-  caseAlg.textContent = c.alg.join(" ");
+  caseAlg.textContent = algText(c);
   render(true);
 }
 
@@ -416,7 +428,7 @@ function applyAlg() {
   const step = () => {
     play(toks[i++]);
     if (i < toks.length) {
-      setTimeout(step, 260);
+      setTimeout(step, Math.min(260, 20000 / toks.length));
       return;
     }
     playing = false;
@@ -439,6 +451,7 @@ const GROUPS = [
   ["Petrus: blocks A and B, edges E, F2L T", "ABET"],
   ["Roux CMLL", "C"],
   ["Roux: blocks L and R, LSE 4a M, 4b N, 4c Q", "LRMNQ"],
+  ["Worst case certificates", "W"],
 ];
 const groupsEl = document.getElementById("groups");
 for (const [title, letters] of GROUPS) {
@@ -451,8 +464,8 @@ for (const [title, letters] of GROUPS) {
   for (const c of D.cases.filter((c) => letters.includes(c.g))) {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${c.g}${c.n}`;
-    b.title = c.alg.join(" ");
+    b.textContent = label(c);
+    b.title = algText(c);
     b.addEventListener("click", () => {
       load(c);
       document.getElementById("cube").scrollIntoView({
