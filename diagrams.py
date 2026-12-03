@@ -16,7 +16,8 @@ centre, so that it reads as one sticker.  The centre, the outer
 corners of the band and of the frame are rounded, the centre into
 semicircles at both ends.  The centres of the side faces are
 circles, to show that centres do not move, and the stickers of
-the edges are triangles that point at the centre of their face.
+the edges are rounded trapezoids that narrow towards the centre of
+their face.
 """
 
 import math
@@ -27,6 +28,8 @@ GAP = 0.12
 BAND = 0.5
 RADIUS = 0.5
 CIRCLE = 0.44
+SHORT = 0.2
+EDGE_RADIUS = 0.08
 WIDTH = 4 * 3 + 3 * GAP
 
 
@@ -70,7 +73,7 @@ def ring_shapes(order, base, ring, centre, band):
             continue
         if k % 2 == 0:
             shapes[base + idx] = [
-                triangle(
+                trapezoid(
                     (x0, y_side), (x1, y_side), (x0 + x1) / 2, y_mid
                 )
             ]
@@ -80,14 +83,23 @@ def ring_shapes(order, base, ring, centre, band):
     return shapes, (WIDTH / 2, (y_mid + y_out) / 2)
 
 
-def triangle(a, b, tip_x, tip_y):
-    """Base a b, apex at (tip_x, tip_y)."""
-    return [(a[0], a[1], 0), (b[0], b[1], 0), (tip_x, tip_y, 0)]
+def trapezoid(a, b, tip_x, tip_y):
+    """Long side a b; the short side, of width 2 * SHORT, is centred
+    at (tip_x, tip_y).  All corners are rounded."""
+    n = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+    r = EDGE_RADIUS
+    return [
+        (a[0], a[1], r),
+        (b[0], b[1], r),
+        (tip_x + SHORT * ux, tip_y + SHORT * uy, r),
+        (tip_x - SHORT * ux, tip_y - SHORT * uy, r),
+    ]
 
 
-# Edge stickers of a side face: base on the outer side, apex at the
-# middle of the side next to the centre.
-EDGE_TRIANGLES = {
+# Edge stickers of a side face: the long side is the outer side of
+# the sticker, the short side is next to the centre.
+EDGE_TRAPEZOIDS = {
     1: ((1, 0), (2, 0), (1.5, -1)),
     3: ((0, -1), (0, -2), (1, -1.5)),
     5: ((3, -1), (3, -2), (2, -1.5)),
@@ -102,13 +114,14 @@ def flat_shapes():
         for i in range(9):
             r, c = divmod(i, 3)
             shapes[9 * f + i] = [rect(x0 + c, -r - 1, x0 + c + 1, -r)]
-        for i, (a, b, tip) in EDGE_TRIANGLES.items():
+        for i, (a, b, tip) in EDGE_TRAPEZOIDS.items():
             shapes[9 * f + i] = [
-                [
-                    (x0 + a[0], a[1], 0),
-                    (x0 + b[0], b[1], 0),
-                    (x0 + tip[0], tip[1], 0),
-                ]
+                trapezoid(
+                    (x0 + a[0], a[1]),
+                    (x0 + b[0], b[1]),
+                    x0 + tip[0],
+                    tip[1],
+                )
             ]
         shapes[9 * f + 4] = [("circle", x0 + 1.5, -1.5, CIRCLE)]
         labels["LFRB"[f - 1]] = (x0 + 1.5, -1.5)
