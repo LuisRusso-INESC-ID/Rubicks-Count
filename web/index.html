@@ -51,7 +51,8 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .cube.fade .sticker{transition:fill .2s,stroke .2s}
 .cube .patch{pointer-events:none}
 .cube .centre{transition:fill .3s}
-.cube:not(.roux) .slice{display:none}
+.cube:not(.roux) .head,.cube:not(.roux) text.rot,
+.cube.roux text.side{display:none}
 .cube:not(.roux) .key.slice{cursor:default;filter:none}
 #roux[aria-pressed=true]{background:var(--accent);color:#fff;
   border-color:var(--accent)}
@@ -130,10 +131,10 @@ strips.</p>
 with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
 undoes.  Press Roux to add the middle layer M, which turns like
 L: the edge below the centre of F gives M and the edge above it
-M&prime;, also with the key <kbd>M</kbd>.  The centres rotate
-the whole cube: R and L
-give x and x&prime;, U and D give y and y&prime;, F and B give z
-and z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
+M&prime;, also with the key <kbd>M</kbd>, and the centres rotate
+the whole cube, as their labels say: R and L give x and
+x&prime;, U and D give y and y&prime;, F and B give z and
+z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
 <kbd>Z</kbd>.  Moves are in Singmaster's notation.</p>
 <section class="cases">
 <h2>Cases from the paper</h2>
@@ -2157,7 +2158,7 @@ let roux = false;
 
 function key(s, f, prime) {
   const e = slots[s][0];
-  const slice = f === "M";
+  const slice = f === "M" || "xyz".includes(f);
   e.classList.add("key");
   if (slice) e.classList.add("slice");
   e.setAttribute("tabindex", slice ? "-1" : "0");
@@ -2249,13 +2250,19 @@ stripArrow("D", 48, 46, false);
 stripArrow("D", 50, 46, true);
 svg.append(...arrows);
 
+const ROT = {U: "y", D: "y\u2032", R: "x", L: "x\u2032",
+  F: "z", B: "z\u2032"};
 const labels = {};
 for (const f of FACES) {
   const s = FACES.indexOf(f) * 9 + 4;
   slots[s][0].classList.add("centre");
   const [bx0, , bx1] = bounds(D.shapes[s][0]);
   const small = bx1 - bx0 < 2 ? "small" : "big";
-  labels[f] = [text(D.labels[f][0], -D.labels[f][1], f, small)];
+  const [x, y] = [D.labels[f][0], -D.labels[f][1]];
+  const rot = ROT[f];
+  const side = "UD".includes(f) ? "" : " side";
+  labels[f] = [text(x, y, f, small + side),
+    text(side ? x : x + 1.4, y, rot, `${small} rot`)];
 }
 const cueEl = text(0, 0, "", "cue");
 for (const [f, m, prime] of [["U", "y", false], ["D", "y", true],
@@ -2739,8 +2746,8 @@ document.addEventListener("keydown", (ev) => {
   }
   const low = ev.key.toLowerCase();
   const f = "xyz".includes(low) ? low : ev.key.toUpperCase();
-  const ok = FACES.includes(f) || "xyz".includes(f)
-    || (f === "M" && roux);
+  const ok = FACES.includes(f)
+    || (("xyz".includes(f) || f === "M") && roux);
   if (ok && ev.key.length === 1) {
     ev.preventDefault();
     turn(f, ev.shiftKey);
