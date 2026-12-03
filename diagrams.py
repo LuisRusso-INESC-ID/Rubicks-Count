@@ -17,8 +17,7 @@ corners of the band and of the frame are rounded, the centre into
 semicircles at both ends.  The centres of the side faces are
 circles, to show that centres do not move.  The stickers of a
 piece touch, with one outline around the piece: a corner is a
-square, an edge a rounded lozenge cut into two triangles that
-point at their centres.
+square, an edge an ellipse cut in two halves.
 """
 
 import math
@@ -28,9 +27,8 @@ from cube import D_RING, U_RING
 BAND = 0.5
 RADIUS = 0.5
 CIRCLE = 0.44
-SIDE_RADIUS = 0.15
-APEX_RADIUS = 0.12
-ARC_STEPS = 8
+ELLIPSE = 0.94
+STEPS = 16
 WIDTH = 12
 
 
@@ -88,43 +86,31 @@ def band_shape(y_side, y_out, y_band):
     ]
 
 
-def rhombus(a, b, apex):
-    """Rounded lozenge with diagonal a b and one apex; the other
-    apex is its mirror image in a b."""
+def ellipse_points(a, b, apex, start, stop):
+    """Points of the ellipse with axis ends a, b (scaled by ELLIPSE)
+    and apex, for angles start..stop; 0 is at a, 90 at apex."""
     mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-    other = (2 * mx - apex[0], 2 * my - apex[1])
-    s, p = SIDE_RADIUS, APEX_RADIUS
-    return [(*a, s), (*apex, p), (*b, s), (*other, p)]
-
-
-def arc_points(prev, v, nxt):
-    """Points of the rounded corner at v, from side prev to nxt."""
-    x, y, r = v
-    a, b = unit(v, prev), unit(v, nxt)
-    t, s = fillet(a, b, r)
-    cx, cy = x + s * (a[0] + b[0]), y + s * (a[1] + b[1])
-    start = math.atan2(y + t * a[1] - cy, x + t * a[0] - cx)
-    end = math.atan2(y + t * b[1] - cy, x + t * b[0] - cx)
-    delta = (end - start + math.pi) % (2 * math.pi) - math.pi
+    ux, uy = ELLIPSE * (a[0] - mx), ELLIPSE * (a[1] - my)
+    vx, vy = ELLIPSE * (apex[0] - mx), ELLIPSE * (apex[1] - my)
     out = []
-    for k in range(ARC_STEPS + 1):
-        u = start + delta * k / ARC_STEPS
-        out.append((cx + r * math.cos(u), cy + r * math.sin(u), 0))
+    n = round(abs(stop - start) / 180 * STEPS)
+    for k in range(n + 1):
+        t = math.radians(start + (stop - start) * k / n)
+        c, s = math.cos(t), math.sin(t)
+        out.append((mx + c * ux + s * vx, my + c * uy + s * vy, 0))
     return out
 
 
+def ellipse(a, b, apex):
+    return ellipse_points(a, b, apex, 0, 360)[:-1]
+
+
 def half(a, b, apex):
-    """The half of rhombus(a, b, apex) on the side of apex."""
-    pa, pp, pb, po = rhombus(a, b, apex)
-    m = ARC_STEPS // 2
-    return (
-        arc_points(po, pa, pp)[m:]
-        + arc_points(pa, pp, pb)
-        + arc_points(pp, pb, po)[: m + 1]
-    )
+    """The half of the ellipse on the side of apex."""
+    return ellipse_points(a, b, apex, 0, 180)
 
 
-# Edge stickers of a side face: the diagonal of the lozenge on the
+# Edge stickers of a side face: the cut of the ellipse on the
 # outer side of the sticker, and the apex next to the centre.
 EDGE_HALVES = {
     1: ((1, 0), (2, 0), (1.5, -1)),
@@ -169,12 +155,12 @@ def outlines():
     out = []
     for f in range(4):
         x0 = face_x(f)
-        out.append(rhombus((x0 + 1, 0), (x0 + 2, 0), (x0 + 1.5, -1)))
+        out.append(ellipse((x0 + 1, 0), (x0 + 2, 0), (x0 + 1.5, -1)))
         out.append(
-            rhombus((x0 + 1, -3), (x0 + 2, -3), (x0 + 1.5, -2))
+            ellipse((x0 + 1, -3), (x0 + 2, -3), (x0 + 1.5, -2))
         )
         if f:
-            out.append(rhombus((x0, -1), (x0, -2), (x0 + 1, -1.5)))
+            out.append(ellipse((x0, -1), (x0, -2), (x0 + 1, -1.5)))
         if f < 3:
             out.append(rect(x0 + 2, -1, x0 + 4, 1))
             out.append(rect(x0 + 2, -4, x0 + 4, -2))
