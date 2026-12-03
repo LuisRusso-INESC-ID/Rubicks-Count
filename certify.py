@@ -9,6 +9,7 @@ same solutions and needs the sum of the worst cases.
 
 import numpy as np
 
+import beginner
 import cfop
 import petrus
 import roux
@@ -92,6 +93,7 @@ def roux_cert(metric="htm"):
 
 def all_certificates():
     return [
+        simple("Beginner's method", beginner.steps()),
         simple("CFOP", cfop.steps()),
         simple("Petrus", petrus.steps()),
         roux_cert("htm"),

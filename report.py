@@ -14,6 +14,7 @@ import sys
 import numpy as np
 
 import algsets
+import beginner
 import certify
 import cfop
 import diagrams
@@ -415,21 +416,25 @@ def with_total(rows, worst=None, mean=None):
 
 def results(out):
     res = {}
+    beginner_rows = with_total(method_rows(beginner.steps()))
     cfop_rows = with_total(method_rows(cfop.steps()))
     petrus_rows = with_total(method_rows(petrus.steps()))
     rh, wh, mh = roux_rows("htm")
     rs, ws, ms = roux_rows("stm")
     roux_h = with_total([r for r in rh if r[0] != "LSE"], wh, mh)
     roux_s = with_total([r for r in rs if r[0] != "LSE"], ws, ms)
+    res["Beginner"] = beginner_rows
     res["CFOP"] = cfop_rows
     res["Petrus"] = petrus_rows
     res["Roux (HTM)"] = roux_h
     res["Roux (STM)"] = roux_s
+    write(out, "steps-beginner.tex", step_table(beginner_rows))
     write(out, "steps-cfop.tex", step_table(cfop_rows))
     write(out, "steps-petrus.tex", step_table(petrus_rows))
     write(out, "steps-roux.tex", roux_table(roux_h, roux_s))
     macros = []
     for key, name in (
+        ("Beginner", "beginner"),
         ("CFOP", "cfop"),
         ("Petrus", "petrus"),
         ("Roux (HTM)", "roux"),

@@ -1,10 +1,12 @@
 # Rubik's Count
 
-Exact worst case and average number of moves of three human
-methods for the Rubik's Cube: CFOP, Petrus and Roux.
+Exact worst case and average number of moves of four human
+methods for the Rubik's Cube: the beginner's method, CFOP, Petrus
+and Roux.
 
 | Method | Worst (HTM) | Mean (HTM) | Worst (STM) | Mean (STM) |
 |--------|------------:|-----------:|------------:|-----------:|
+| Beginner's | 246     | 150.52     |             |            |
 | CFOP   | 87          | 61.03      |             |            |
 | Petrus | 73          | 50.80      |             |            |
 | Roux   | 78          | 51.22      | 65          | 42.67      |
@@ -25,7 +27,7 @@ a scramble that needs exactly the worst case, and a short
 - `algs.py`: candidate algorithms; `algsets.py` checks them
   and keeps the shortest one per case
 - `steps.py`: the three kinds of steps
-- `cfop.py`, `petrus.py`, `roux.py`: the methods
+- `beginner.py`, `cfop.py`, `petrus.py`, `roux.py`: the methods
 - `certify.py`: worst case states
 - `solver.py`: two-phase solver, for short scrambles
 - `neutral.py`: best of six colours, sampled; writes
@@ -45,5 +47,6 @@ Needs Python 3 and NumPy.
     make neutral              # neutral.json, about 11 minutes
     make web                  # web/index.html, the playable cube
 
-`python3 cfop.py`, `petrus.py` and `roux.py` print the counts of
-each step; `python3 certify.py` prints the certificates.
+`python3 beginner.py`, `cfop.py`, `petrus.py` and `roux.py` print
+the counts of each step; `python3 certify.py` prints the
+certificates.

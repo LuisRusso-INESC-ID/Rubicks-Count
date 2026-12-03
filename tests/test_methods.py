@@ -1,6 +1,7 @@
 import os
 import unittest
 
+import beginner
 import certify
 import cfop
 import diagrams
@@ -38,6 +39,9 @@ class TestCounts(unittest.TestCase):
 
     def test_totals(self):
         self.assertEqual(
+            sum(st.summary()["worst"] for st in beginner.steps()), 246
+        )
+        self.assertEqual(
             sum(st.summary()["worst"] for st in cfop.steps()), 87
         )
         self.assertEqual(
@@ -49,7 +53,7 @@ class TestCounts(unittest.TestCase):
 
 class TestCertificates(unittest.TestCase):
     def test_scrambles_attain_worst_case(self):
-        want = [87, 73, 78, 65]
+        want = [246, 87, 73, 78, 65]
         for cert, w in zip(certify.all_certificates(), want):
             self.assertEqual(cert["total"], w)
             s = cert["state"]
