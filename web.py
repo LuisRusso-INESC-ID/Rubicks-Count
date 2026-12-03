@@ -57,7 +57,7 @@ def cases():
         case,
         painted,
         toks,
-    ) in report.appendix_cases():
+    ) in report.table_cases():
         out.append(
             {
                 "g": letter,

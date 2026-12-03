@@ -21,7 +21,7 @@ import petrus
 import roux
 import solver
 from algsets import CROSS, F2B, SLOTS, invert, table
-from cube import FACES, SOLVED, apply, colors, fmt, inverse
+from cube import FACES, SOLVED, apply, colors, fmt, inverse, parse
 from pieces import CORNERS, EDGES, htm, slots
 
 CENTRES = list(FACES)
@@ -77,7 +77,7 @@ ALG_COL = "m{2.1cm}@{\\hspace{5pt}}L{3.05cm}"
 
 def longtable(rows, prefix, numbers=None):
     spec = "%\n@{\\hspace{10pt}}".join([ALG_COL] * COLS)
-    out = ["\\begin{longtable}{@{}%s@{}}" % spec]
+    out = ["\\begin{longtable}{@{}%s@{}}\\LTcap" % spec]
     for i in range(0, len(rows), COLS):
         cells = []
         for j in range(i, i + COLS):
@@ -262,7 +262,49 @@ def roux_tables(out):
     )
 
 
+SEXY = "R U R' U' "
+TWIST = "R' D' R D "
+BEGINNER = [
+    ("first", SEXY, "(R U R' U')"),
+    ("first", SEXY * 3, "(R U R' U')$\\times$3"),
+    ("first", SEXY * 5, "(R U R' U')$\\times$5"),
+    ("two", "U R U' R' U' F' U F", None),
+    ("two", "U' L' U L U F U' F'", None),
+    ("cross", "F R U R' U' F'", None),
+    ("edges", "R U R' U R U2 R' U", None),
+    ("all", "U R U' L' U R' U' L", None),
+    (
+        "all",
+        TWIST * 2 + "U' " + TWIST * 4 + "U",
+        "(R' D' R D)$\\times$2 U' (R' D' R D)$\\times$4 U",
+    ),
+]
+
+
+def beginner_rows():
+    first = CROSS + ["DFR", "DFL", "DBL", "DBR"] + CENTRES
+    two = CROSS + SLOTS + CENTRES
+    keeps = {
+        "first": (first, False),
+        "two": (two, False),
+        "cross": (two, True),
+        "edges": (two + LL[4:], False),
+        "all": (two + LL, False),
+    }
+    rows = []
+    for kind, alg, shown in BEGINNER:
+        toks = parse(alg)
+        case = invert(apply(SOLVED, toks))
+        keep, white = keeps[kind]
+        painted = paint(case, keep, white)
+        pic = "\\cubeflat[scale=.92]{%%\n%s}" % painted
+        text = "\\texttt{%s}" % shown if shown else tt(toks)
+        rows.append((pic, text, htm(toks), (case, painted, toks)))
+    return rows
+
+
 def alg_tables(out):
+    write(out, "algs-beginner.tex", longtable(beginner_rows(), "S"))
     cross_tables(out)
     petrus_tables(out)
     roux_tables(out)
@@ -296,9 +338,9 @@ def alg_tables(out):
     )
 
 
-def appendix_cases():
+def table_cases():
     """(letter, number, length, (case, colours, moves)) of every
-    entry of the appendix tables, in their order."""
+    entry of the algorithm tables, in their order."""
     global RECORD
     RECORD = []
     alg_tables(None)

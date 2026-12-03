@@ -114,7 +114,7 @@ with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
 undoes.  Moves are in Singmaster's notation.</p>
 <section class="cases">
 <h2>Cases from the paper</h2>
-<p class="lead">Every entry of the appendix tables of the paper.
+<p class="lead">Every entry of the algorithm tables of the paper.
 Press one to load its case, with the stickers that do not matter
 in grey; the grey stickers move with their pieces.  Then apply its
 algorithm, or try your own moves.  The status says done when every
@@ -431,13 +431,14 @@ document.getElementById("again").addEventListener("click",
   () => load(current));
 
 const GROUPS = [
-  ["Cross (A.1)", "X"],
-  ["F2L (A.2)", "F"],
-  ["OLL (A.3)", "O"],
-  ["PLL (A.4)", "P"],
-  ["CMLL (A.5)", "C"],
-  ["Petrus (A.6): blocks A and B, edges E, F2L T", "ABET"],
-  ["Roux (A.7): blocks L and R, LSE 4a M, 4b N, 4c Q", "LRMNQ"],
+  ["Beginner's method", "S"],
+  ["CFOP cross", "X"],
+  ["CFOP F2L", "F"],
+  ["OLL", "O"],
+  ["PLL", "P"],
+  ["Petrus: blocks A and B, edges E, F2L T", "ABET"],
+  ["Roux CMLL", "C"],
+  ["Roux: blocks L and R, LSE 4a M, 4b N, 4c Q", "LRMNQ"],
 ];
 const groupsEl = document.getElementById("groups");
 for (const [title, letters] of GROUPS) {
