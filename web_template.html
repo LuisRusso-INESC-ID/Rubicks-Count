@@ -590,10 +590,10 @@ function group(parent, attrs = {}) {
   return g;
 }
 
-function patch(g, r, colour, grow = 0) {
+function patch(g, r, colour) {
   const e = document.createElementNS(NS, "rect");
-  for (const [a, v] of Object.entries({x: r.x - grow, y: r.y - grow,
-    width: r.w + 2 * grow, height: r.h + 2 * grow, class: "patch",
+  for (const [a, v] of Object.entries({x: r.x, y: r.y,
+    width: r.w, height: r.h, class: "patch",
     fill: colour, stroke: colour, "stroke-width": 0.05})) {
     e.setAttribute(a, v);
   }
@@ -638,12 +638,10 @@ function build(sh, before) {
   const outer = group(sheet,
     {mask: mask([...holes].filter((s) => !wide(s)))});
   const copies = [];
-  for (const grow of [1.5, 0]) {
-    for (const off of [-WIDTH, 0, WIDTH]) {
-      const g = group(outer);
-      for (const {r, c} of cells) patch(g, r, D.colours[c], grow);
-      copies.push([g, off]);
-    }
+  for (const off of [-WIDTH, 0, WIDTH]) {
+    const g = group(outer);
+    for (const {r, c} of cells) patch(g, r, D.colours[c]);
+    copies.push([g, off]);
   }
   const lanes = sh.pairs.filter(([, d]) => wide(d))
     .map(([s, h]) => lane(s, h, sh.dy, before));
