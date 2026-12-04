@@ -1039,10 +1039,16 @@ function fits(col, goal, corners, pairs) {
     .join("") === t.map((s) => centreOf(col, s)).sort().join(""));
 }
 
+function offsets(roux, goal) {
+  if (!roux) return [[]];
+  const us = goal.includes("X") ? TURNS : [""];
+  return us.flatMap((u) => TURNS.map((m) =>
+    [u, m && "M" + m.slice(1)].filter(Boolean)));
+}
+
 function reached(st, goal, roux, corners, pairs) {
-  const offsets = roux ? [[], ["M"], ["M2"], ["M'"]] : [[]];
-  return offsets.some((o) => fits(paintOf(moveAll(st, o)), goal,
-    corners, pairs));
+  return offsets(roux, goal).some((o) =>
+    fits(paintOf(moveAll(st, o)), goal, corners, pairs));
 }
 
 const TURNS = ["", "U", "U2", "U'"];
