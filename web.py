@@ -13,8 +13,10 @@ import os
 import algsets
 import certify
 import diagrams
+import petrus
 import report
 from cube import BASIC, PERM, SOLVED, colors, fmt
+from pieces import slots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -35,6 +37,7 @@ def shape(poly):
 
 
 def data():
+    found = report.table_cases()
     shapes, labels = diagrams.flat_shapes()
     return {
         "solved": colors(SOLVED),
@@ -49,17 +52,18 @@ def data():
             f: [num(x), num(y)] for f, (x, y) in labels.items()
         },
         "perms": {m: list(PERM[(m, 1)]) for m in BASIC},
-        "cases": cases() + certificates(),
+        "cases": cases(found) + certificates(),
+        "methods": methods(found),
     }
 
 
-def cases():
+def cases(found):
     out = []
     for letter, n, length, (
         case,
         painted,
         toks,
-    ) in report.table_cases():
+    ) in found:
         out.append(
             {
                 "g": letter,
@@ -71,6 +75,63 @@ def cases():
             }
         )
     return out
+
+
+BEGINNER = [
+    [],
+    ["S1", "S2", "S3"],
+    ["S4", "S5"],
+    ["S6"],
+    ["S7"],
+    ["S8"],
+    ["S9"],
+]
+
+
+def ids(found, letter, keep=lambda case: True):
+    return [
+        f"{g}{n}"
+        for g, n, _, (case, _, _) in found
+        if g == letter and keep(case)
+    ]
+
+
+def plain(title):
+    return title.replace("$", "").replace("{\\times}", "\u00d7")
+
+
+def method(name, goals, tables):
+    steps = []
+    for (title, goal), found in zip(goals, tables):
+        if "$" in title:
+            title = plain(title)
+        steps.append([title, goal, found])
+    if name == "Beginner's":
+        steps[5][1] = steps[4][1]
+        steps[5].append([slots(c) for c in report.LL_CORNERS])
+    return {"name": name, "steps": steps}
+
+
+def methods(found):
+    ocll = ids(found, "O", petrus.edges_oriented)
+    return [
+        method("Beginner's", report.beginner_goals(), BEGINNER),
+        method(
+            "CFOP",
+            report.cfop_goals(),
+            [[], ids(found, "F"), ids(found, "O"), ids(found, "P")],
+        ),
+        method(
+            "Petrus",
+            report.petrus_goals(),
+            [[], [], [], [], ocll, ids(found, "P")],
+        ),
+        method(
+            "Roux",
+            report.roux_goals(),
+            [[], [], ids(found, "C"), [], [], []],
+        ),
+    ]
 
 
 def name_of(cert):

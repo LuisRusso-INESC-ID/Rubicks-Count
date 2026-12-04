@@ -75,6 +75,11 @@ button:hover{border-color:var(--soft)}
 button:focus-visible{outline:3px solid var(--accent);
   outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
+select{font:600 16px system-ui,sans-serif;min-height:44px;
+  padding:0 10px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink)}
+.find{margin:8px 0 12px}
+.found{flex:1 1 20ch;color:var(--soft)}
 .status{margin-left:auto;font-weight:600;white-space:nowrap}
 .moves{background:var(--panel);border:1px solid var(--line);
   border-radius:10px;padding:12px 14px;min-height:52px;
@@ -103,7 +108,7 @@ h3{font-size:17px;margin:18px 0 8px}
 @media(max-width:600px){.status{margin-left:0;width:100%}}
 .mobile h1,.mobile .lead,.mobile .current,.mobile .moves,
 .mobile .help,.mobile .cases,.mobile .status,.mobile #latex,
-.mobile .tex{display:none}
+.mobile .tex,.mobile .find{display:none}
 .mobile main{padding:12px 8px}
 .mobile .bar{gap:8px}
 .mobile .bar button{flex:1;min-height:52px;font-size:17px;
@@ -129,6 +134,11 @@ page</a>.</p>
   <button id="roux" type="button" aria-pressed="false">Roux</button>
   <button id="latex" type="button">LaTeX</button>
   <span class="status" id="status" aria-live="polite"></span>
+</div>
+<div class="bar find">
+  <select id="method" aria-label="Method"></select>
+  <button id="find" type="button">Find my case</button>
+  <span class="found" id="found" aria-live="polite"></span>
 </div>
 <pre class="tex" id="tex" hidden></pre>
 <div class="current" id="current" hidden>
@@ -160,7 +170,11 @@ x&prime;, U and D give y and y&prime;, F and B give z and
 z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
 <kbd>Z</kbd>.  Moves are in Singmaster's notation.  LaTeX
 shows the current cube as a <code>\cubeflat</code> command of
-the <code>cubedraw</code> package and copies it.</p>
+the <code>cubedraw</code> package and copies it.  Find my case
+reads the cube by its faces, so a rotation does not matter: it
+finds the first step of the chosen method that is not done and,
+when the step has a table, its case with the rotation y and the
+turns of U around it, ready to apply.</p>
 <section class="cases">
 <h2>Cases from the paper</h2>
 <p class="lead">Every entry of the algorithm tables of the paper,
@@ -2049,7 +2063,69 @@ const D =
 "R'"]], ["LSE 4a: orient edges", 11, ["M", "U", "M", "U", "M'", "U",
 "M", "U2", "M", "U", "M"]], ["LSE 4b: UL and UR", 7, ["U2", "M",
 "U2", "M'", "U'", "M2", "U'"]], ["LSE 4c: last four edges", 8, ["M",
-"U2", "M2", "U2", "M", "U2", "M2", "U2"]]]}]}
+"U2", "M2", "U2", "M", "U2", "M2", "U2"]]]}],
+"methods": [{"name": "Beginner's", "steps": [["Cross",
+"XXXXWXXXXXXXXOXXOXXXXXGXXGXXXXXRXXRXXXXXBXXBXXYXYYYXYX", []],
+["First layer corners",
+"XXXXWXXXXXXXXOXOOOXXXXGXGGGXXXXRXRRRXXXXBXBBBYYYYYYYYY", ["S1",
+"S2", "S3"]], ["Middle layer",
+"XXXXWXXXXXXXOOOOOOXXXGGGGGGXXXRRRRRRXXXBBBBBBYYYYYYYYY", ["S4",
+"S5"]], ["White cross",
+"XWXWWWXWXXXXOOOOOOXXXGGGGGGXXXRRRRRRXXXBBBBBBYYYYYYYYY", ["S6"]],
+["Last layer edges",
+"XWXWWWXWXXOXOOOOOOXGXGGGGGGXRXRRRRRRXBXBBBBBBYYYYYYYYY", ["S7"]],
+["Corner positions",
+"XWXWWWXWXXOXOOOOOOXGXGGGGGGXRXRRRRRRXBXBBBBBBYYYYYYYYY", ["S8"],
+[[8, 20, 27], [6, 11, 18], [0, 9, 38], [2, 29, 36]]],
+["Corner twists",
+"WWWWWWWWWOOOOOOOOOGGGGGGGGGRRRRRRRRRBBBBBBBBBYYYYYYYYY", ["S9"]]]},
+{"name": "CFOP", "steps": [["Cross",
+"XXXXWXXXXXXXXOXXOXXXXXGXXGXXXXXRXXRXXXXXBXXBXXYXYYYXYX", []],
+["First two layers",
+"XXXXWXXXXXXXOOOOOOXXXGGGGGGXXXRRRRRRXXXBBBBBBYYYYYYYYY", ["F1",
+"F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+"F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21",
+"F22", "F23", "F24", "F25", "F26", "F27", "F28", "F29", "F30",
+"F31", "F32", "F33", "F34", "F35", "F36", "F37", "F38", "F39",
+"F40", "F41"]], ["OLL",
+"WWWWWWWWWXXXOOOOOOXXXGGGGGGXXXRRRRRRXXXBBBBBBYYYYYYYYY", ["O1",
+"O2", "O3", "O4", "O5", "O6", "O7", "O8", "O9", "O10", "O11", "O12",
+"O13", "O14", "O15", "O16", "O17", "O18", "O19", "O20", "O21",
+"O22", "O23", "O24", "O25", "O26", "O27", "O28", "O29", "O30",
+"O31", "O32", "O33", "O34", "O35", "O36", "O37", "O38", "O39",
+"O40", "O41", "O42", "O43", "O44", "O45", "O46", "O47", "O48",
+"O49", "O50", "O51", "O52", "O53", "O54", "O55", "O56", "O57"]],
+["PLL", "WWWWWWWWWOOOOOOOOOGGGGGGGGGRRRRRRRRRBBBBBBBBBYYYYYYYYY",
+["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11",
+"P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20",
+"P21"]]]}, {"name": "Petrus", "steps": [["2\u00d72\u00d72 block",
+"XXXXWXXXXXXXOOXOOXXXXXGXXXXXXXXRXXXXXXXXBBXBBXXXYYXYYX", []],
+["2\u00d72\u00d73 block",
+"XXXXWXXXXXXXOOOOOOXXXGGXGGXXXXXRXXXXXXXXBBXBBYYXYYXYYX", []],
+["Edge orientation",
+"XWXWWWXWXXXXOOOOOOXXXGGGGGXXXXXRXXXXXXXBBBXBBYYXYYYYYX", []],
+["F2L with R and U",
+"XWXWWWXWXXXXOOOOOOXXXGGGGGGXXXRRRRRRXXXBBBBBBYYYYYYYYY", []],
+["OCLL", "WWWWWWWWWXXXOOOOOOXXXGGGGGGXXXRRRRRRXXXBBBBBBYYYYYYYYY",
+["O21", "O22", "O23", "O24", "O25", "O26", "O27"]], ["PLL",
+"WWWWWWWWWOOOOOOOOOGGGGGGGGGRRRRRRRRRBBBBBBBBBYYYYYYYYY", ["P1",
+"P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12",
+"P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21"]]]},
+{"name": "Roux", "steps": [["First block",
+"XXXXXXXXXXXXOOOOOOXXXGXXGXXXXXXXXXXXXXXXXBXXBYXXYXXYXX", []],
+["Second block",
+"XXXXXXXXXXXXOOOOOOXXXGXGGXGXXXRRRRRRXXXBXBBXBYXYYXYYXY", []],
+["CMLL", "WXWXXXWXWOXOOOOOOOGXGGXGGXGRXRRRRRRRBXBBXBBXBYXYYXYYXY",
+["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11",
+"C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20",
+"C21", "C22", "C23", "C24", "C25", "C26", "C27", "C28", "C29",
+"C30", "C31", "C32", "C33", "C34", "C35", "C36", "C37", "C38",
+"C39", "C40", "C41", "C42"]], ["4a. Edge orientation",
+"WWWWXWWWWOXOOOOOOOGXGGXGGXGRXRRRRRRRBXBBXBBXBYYYYXYYYY", []],
+["4b. UL and UR",
+"WWWWXWWWWOOOOOOOOOGXGGXGGXGRRRRRRRRRBXBBXBBXBYYYYXYYYY", []],
+["4c. Last four edges",
+"WWWWWWWWWOOOOOOOOOGGGGGGGGGRRRRRRRRRBBBBBBBBBYYYYYYYYY", []]]}]}
 ;
 const NS = "http://www.w3.org/2000/svg";
 const FACES = "ULFRBD";
@@ -2428,7 +2504,8 @@ function motion(m, k) {
   }
   const c = [D.labels[m][0], -D.labels[m][1]];
   const deg = k === 3 ? -90 : 90 * k;
-  return {at: (t) => rotation(deg * t, c), c};
+  const swap = 45 / Math.abs(deg);
+  return {at: (t) => rotation(deg * t, c), c, swap};
 }
 
 function finish() {
@@ -2529,26 +2606,50 @@ function lane(h, [x0, x1], rows) {
   return g;
 }
 
+function sources(sh, before) {
+  return sh.pairs.map(([s]) => {
+    const r = cell(s);
+    r.x += near(r.x + r.w / 2, sh.mo.c[0]);
+    return {r, c: before[s]};
+  });
+}
+
+function layer(parent, cells, at, on) {
+  const g = group(parent);
+  const copies = [];
+  for (const seam of [true, false]) {
+    for (const off of [-WIDTH, 0, WIDTH]) {
+      const h = group(g);
+      for (const {r, c} of cells) patch(h, r, D.colours[c], seam);
+      copies.push([h, off]);
+    }
+  }
+  return (e) => {
+    g.style.display = on(e) ? "" : "none";
+    const t = at(e);
+    for (const [h, off] of copies) {
+      h.setAttribute("transform", matrix(mul(shift(off, 0), t)));
+    }
+  };
+}
+
 function build(sh, before) {
   if (!sh.pairs.length) return () => {};
   const {holes, cells} = layout(sh, before);
   const outer = group(sheet,
     {mask: mask([...holes].filter((s) => !wide(s)))});
-  const copies = [];
-  for (const seam of [true, false]) {
-    for (const off of [-WIDTH, 0, WIDTH]) {
-      const g = group(outer);
-      for (const {r, c} of cells) patch(g, r, D.colours[c], seam);
-      copies.push([g, off]);
-    }
+  const {mo} = sh, swap = mo.swap || 0;
+  const steps = [layer(outer, cells, (e) => mo.at(e - 1),
+    (e) => e >= swap)];
+  if (swap) {
+    steps.push(layer(outer, sources(sh, before), (e) => mo.at(e),
+      (e) => e < swap));
   }
   const lanes = (sh.wides || []).map(([s, h]) =>
     lane(h, sh.side, [...cells, {r: cell(h), c: before[s]}]));
   return (e) => {
-    const t = sh.mo.at(e - 1);
-    for (const [g, off] of copies) {
-      g.setAttribute("transform", matrix(mul(shift(off, 0), t)));
-    }
+    for (const step of steps) step(e);
+    const t = mo.at(e - 1);
     for (const g of lanes) g.setAttribute("transform", matrix(t));
   };
 }
@@ -2818,6 +2919,119 @@ for (const [title, letters] of GROUPS) {
   box.append(h, row);
   groupsEl.append(box);
 }
+
+const byId = {};
+for (const c of D.cases) byId[label(c)] = c;
+const methodEl = document.getElementById("method");
+const foundEl = document.getElementById("found");
+D.methods.forEach((m, i) => {
+  const o = document.createElement("option");
+  o.value = i;
+  o.textContent = m.name;
+  methodEl.append(o);
+});
+methodEl.value = 1;
+
+function moveAll(st, toks) {
+  for (const tok of toks) {
+    const [m, k] = parse(tok);
+    const p = D.perms[m];
+    for (let i = 0; i < k; i++) st = st.map((s) => p[s]);
+  }
+  return st;
+}
+
+function paintOf(st) {
+  const col = [];
+  st.forEach((slot, i) => { col[slot] = paint[i]; });
+  return col;
+}
+
+const centreOf = (col, s) => col[Math.floor(s / 9) * 9 + 4];
+
+function fits(col, goal, corners) {
+  for (let s = 0; s < 54; s++) {
+    if (goal[s] !== "X" && col[s] !== centreOf(col, s)) return false;
+  }
+  return (corners || []).every((t) => t.map((s) => col[s]).sort()
+    .join("") === t.map((s) => centreOf(col, s)).sort().join(""));
+}
+
+function reached(st, goal, roux, corners) {
+  const offsets = roux ? [[], ["M"], ["M2"], ["M'"]] : [[]];
+  return offsets.some((o) => fits(paintOf(moveAll(st, o)), goal,
+    corners));
+}
+
+const TURNS = ["", "U", "U2", "U'"];
+
+function* tries(alg, n) {
+  for (const pre of TURNS) {
+    for (let mid = 0; mid < 4 ** (n - 1); mid++) {
+      let toks = [pre, ...alg];
+      for (let j = 0, v = mid; j < n - 1; j++, v >>= 2) {
+        toks = toks.concat([TURNS[v & 3], ...alg]);
+      }
+      for (const post of TURNS) {
+        yield [...toks, post].filter(Boolean);
+      }
+    }
+  }
+}
+
+function search(st, ids, roux, repeat) {
+  for (let n = 1; n <= repeat; n++) {
+    for (const y of ["", "y", "y2", "y'"]) {
+      const turned = moveAll(st, y ? [y] : []);
+      for (const id of ids) {
+        const c = byId[id];
+        for (const toks of tries(c.alg, n)) {
+          if (reached(moveAll(turned, toks), c.col, roux)) {
+            return {id, toks: (y ? [y] : []).concat(toks)};
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function say(text) {
+  foundEl.textContent = text;
+  current = null;
+  caseEl.hidden = true;
+}
+
+function findCase() {
+  if (playing) return;
+  finish();
+  const m = D.methods[methodEl.value];
+  const roux = m.name === "Roux";
+  const n = m.steps.findIndex(([, goal, , corners]) =>
+    !reached(state, goal, roux, corners));
+  if (n < 0) {
+    say("Solved.");
+    return;
+  }
+  const [title, , ids] = m.steps[n];
+  const head = `${m.name}, step ${n + 1}, ${title}`;
+  if (!ids.length) {
+    say(`${head}: solved by search, so it has no table of cases.`);
+    return;
+  }
+  const hit = search(state, ids, roux, m.name === "Beginner's" ? 3
+    : 1);
+  if (!hit) {
+    say(`${head}: no case matches.  A piece may be stuck in `
+      + "another slot, or the previous step may not be finished.");
+    return;
+  }
+  foundEl.textContent = `${head}: ${hit.id}.`;
+  load({name: `${hit.id}, ${m.name} ${title}`, pos: state.slice(),
+    col: paint.join(""), alg: hit.toks,
+    len: hit.toks.filter((t) => !"xyz".includes(t[0])).length});
+}
+document.getElementById("find").addEventListener("click", findCase);
 
 document.getElementById("undo").addEventListener("click", undo);
 const rouxEl = document.getElementById("roux");
