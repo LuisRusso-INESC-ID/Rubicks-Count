@@ -163,7 +163,9 @@ href="https://github.com/LuisRusso-INESC-ID/Rubicks-Count/releases"
 <p class="help">Keys: <kbd>U</kbd> <kbd>L</kbd> <kbd>F</kbd>
 <kbd>R</kbd> <kbd>B</kbd> <kbd>D</kbd> turn a face clockwise,
 with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
-undoes.  Press Roux to add the middle layer M, which turns like
+undoes.  The keys <kbd>M</kbd> <kbd>E</kbd> <kbd>S</kbd>
+<kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> always work.  Press Roux
+to put them on the picture too: the middle layer M turns like
 L: the edge below the centre of F gives M and the edge above it
 M&prime;.  The middle layer E turns like D: the edge right of
 the centre of F gives E and the edge left of it E&prime;.  The
@@ -1209,8 +1211,7 @@ document.addEventListener("keydown", (ev) => {
   }
   const low = ev.key.toLowerCase();
   const f = "xyz".includes(low) ? low : ev.key.toUpperCase();
-  const ok = FACES.includes(f)
-    || ("MESxyz".includes(f) && roux);
+  const ok = FACES.includes(f) || "MESxyz".includes(f);
   if (ok && ev.key.length === 1) {
     ev.preventDefault();
     turn(f, ev.shiftKey);
