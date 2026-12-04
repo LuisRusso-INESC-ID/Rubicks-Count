@@ -134,11 +134,11 @@ strips.</p>
 with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
 undoes.  Press Roux to add the middle layer M, which turns like
 L: the edge below the centre of F gives M and the edge above it
-M&prime;, also with the key <kbd>M</kbd>.  The middle layer E
-turns like D: the edge right of the centre of F gives E and the
-edge left of it E&prime;, from either of its stickers.  The
+M&prime;.  The middle layer E turns like D: the edge right of
+the centre of F gives E and the edge left of it E&prime;.  The
 middle layer S turns like F: the edge below the centre of R
-gives S and the edge above it S&prime;.  The keys are
+gives S and the edge above it S&prime;.  Either sticker of
+these edges works, and so do the keys <kbd>M</kbd>,
 <kbd>E</kbd> and <kbd>S</kbd>.  The centres rotate
 the whole cube, as their labels say: R and L give x and
 x&prime;, U and D give y and y&prime;, F and B give z and
@@ -373,14 +373,13 @@ function headAt(m, prime, tip, [dx, dy], w, h) {
   return base;
 }
 
-function sliceHead(m, prime, s, dy) {
+function sliceHead(m, prime, s, other, dy) {
   const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
-  const x = (x0 + x1) / 2;
-  const tip = [x, (dy > 0 ? y1 : y0) - dy * 0.1];
-  const base = headAt(m, prime, tip, [0, dy], 0.2, 0.3);
-  const y = base[1] - dy * (dy > 0 ? 0.27 : 0.3);
-  tag(s, name(m, prime), x, y, "small rot");
+  const x = (x0 + x1) / 2, y = dy > 0 ? y1 : y0;
+  headAt(m, prime, [x, y + dy * 0.14], [0, dy], 0.19, 0.28);
+  tag(s, name(m, prime), x, y - dy * 0.4, "small rot");
   key(s, m, prime);
+  key(other, m, prime);
 }
 
 function edgeHead(m, prime, s, other, dx) {
@@ -419,16 +418,16 @@ for (const f of "LFRB") {
   sideArrow(f, b, b + 6, true);
   sideArrow(f, b + 2, b + 8, false);
 }
-sliceHead("M", false, 25, 1);
-sliceHead("M", true, 19, -1);
-sliceHead("S", false, 34, 1);
-sliceHead("S", true, 28, -1);
+sliceHead("M", false, 25, 46, 1);
+sliceHead("M", true, 19, 7, -1);
+sliceHead("S", false, 34, 50, 1);
+sliceHead("S", true, 28, 5, -1);
 edgeHead("E", false, 23, 30, 1);
 edgeHead("E", true, 21, 14, -1);
 stripArrow("U", 3, 7, true);
-stripArrow("U", 5, 7, false);
+stripArrow("U", 1, 5, false);
 stripArrow("D", 48, 46, false);
-stripArrow("D", 50, 46, true);
+stripArrow("D", 52, 50, true);
 svg.append(...arrows);
 
 const ROT = {U: "y", D: "y\u2032", R: "x", L: "x\u2032",
