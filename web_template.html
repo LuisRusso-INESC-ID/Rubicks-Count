@@ -60,6 +60,8 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;
 .cube .head{fill:#000;stroke:#fff;stroke-width:.05;
   stroke-linejoin:round;pointer-events:none}
 .cube .head.hot{fill:var(--accent)}
+.cube text.boxed{fill:#000;stroke:#fff;stroke-width:.07;
+  paint-order:stroke;stroke-linejoin:round}
 .cube text.cue{font-size:1.2px;fill:#fff;stroke:#000;
   stroke-width:.07;paint-order:stroke;opacity:0}
 .cube text.cue.show{animation:cue .8s ease-out}
@@ -132,7 +134,12 @@ strips.</p>
 with <kbd>shift</kbd> counterclockwise; <kbd>Backspace</kbd>
 undoes.  Press Roux to add the middle layer M, which turns like
 L: the edge below the centre of F gives M and the edge above it
-M&prime;, also with the key <kbd>M</kbd>, and the centres rotate
+M&prime;, also with the key <kbd>M</kbd>.  The middle layer E
+turns like D: the edge right of the centre of F gives E and the
+edge left of it E&prime;, from either of its stickers.  The
+middle layer S turns like F: the edge below the centre of R
+gives S and the edge above it S&prime;.  The keys are
+<kbd>E</kbd> and <kbd>S</kbd>.  The centres rotate
 the whole cube, as their labels say: R and L give x and
 x&prime;, U and D give y and y&prime;, F and B give z and
 z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
@@ -287,7 +294,7 @@ let roux = false;
 
 function key(s, f, prime) {
   const e = slots[s][0];
-  const slice = f === "M" || "xyz".includes(f);
+  const slice = "MESxyz".includes(f);
   e.classList.add("key");
   if (slice) e.classList.add("slice");
   e.setAttribute("tabindex", slice ? "-1" : "0");
@@ -353,20 +360,35 @@ function tag(s, str, x, y, cls) {
   tags.push([s, text(x, y, str, cls)]);
 }
 
-function sliceHead(s, prime) {
-  const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
-  const x = (x0 + x1) / 2, w = 0.2, h = 0.3;
-  const tip = prime ? y0 + 0.1 : y1 - 0.1;
-  const base = prime ? tip + h : tip - h;
+function headAt(m, prime, tip, [dx, dy], w, h) {
+  const base = [tip[0] - dx * h, tip[1] - dy * h];
   const e = document.createElementNS(NS, "path");
-  e.setAttribute("d", `M ${fmt([x, tip])} L ${fmt([x + w, base])} `
-    + `L ${fmt([x - w, base])} Z`);
+  e.setAttribute("d", `M ${fmt(tip)} `
+    + `L ${fmt([base[0] + dy * w, base[1] + dx * w])} `
+    + `L ${fmt([base[0] - dy * w, base[1] - dx * w])} Z`);
   e.setAttribute("class", "head slice");
   arrows.push(e);
-  arrowOf["M" + (prime ? "'" : "")] = [e];
-  const y = base + (prime ? 0.3 : -0.27);
-  tag(s, name("M", prime), x, y, "small rot");
-  key(s, "M", prime);
+  arrowOf[m + (prime ? "'" : "")] = [e];
+  return base;
+}
+
+function sliceHead(m, prime, s, dy) {
+  const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
+  const x = (x0 + x1) / 2;
+  const tip = [x, (dy > 0 ? y1 : y0) - dy * 0.1];
+  const base = headAt(m, prime, tip, [0, dy], 0.2, 0.3);
+  const y = base[1] - dy * (dy > 0 ? 0.27 : 0.3);
+  tag(s, name(m, prime), x, y, "small rot");
+  key(s, m, prime);
+}
+
+function edgeHead(m, prime, s, other, dx) {
+  const [x0, y0, x1, y1] = bounds(D.shapes[s][0]);
+  const x = dx > 0 ? x1 : x0, y = (y0 + y1) / 2;
+  headAt(m, prime, [x + dx * 0.13, y + 0.2], [dx, 0], 0.15, 0.26);
+  tag(s, name(m, prime), x, y - 0.17, "small rot boxed");
+  key(s, m, prime);
+  key(other, m, prime);
 }
 
 function stripArrow(f, from, to, prime) {
@@ -396,8 +418,12 @@ for (const f of "LFRB") {
   sideArrow(f, b, b + 6, true);
   sideArrow(f, b + 2, b + 8, false);
 }
-sliceHead(25, false);
-sliceHead(19, true);
+sliceHead("M", false, 25, 1);
+sliceHead("M", true, 19, -1);
+sliceHead("S", false, 34, 1);
+sliceHead("S", true, 28, -1);
+edgeHead("E", false, 23, 30, 1);
+edgeHead("E", true, 21, 14, -1);
 stripArrow("U", 3, 7, true);
 stripArrow("U", 5, 7, false);
 stripArrow("D", 48, 46, false);
@@ -642,6 +668,7 @@ function power(m, k) {
 
 function steps(m, k, before, moved) {
   if ("ULFRBDy".includes(m)) return rigid(m, k, before, moved);
+  if (m === "E") return rigid("D", k, before, moved);
   if (!PARTS[m]) return wipes(m, k, before, moved);
   return PARTS[m].flatMap(([g, j]) => {
     const p = power(g, (j * k) % 4);
@@ -926,7 +953,7 @@ document.addEventListener("keydown", (ev) => {
   const low = ev.key.toLowerCase();
   const f = "xyz".includes(low) ? low : ev.key.toUpperCase();
   const ok = FACES.includes(f)
-    || (("xyz".includes(f) || f === "M") && roux);
+    || ("MESxyz".includes(f) && roux);
   if (ok && ev.key.length === 1) {
     ev.preventDefault();
     turn(f, ev.shiftKey);
