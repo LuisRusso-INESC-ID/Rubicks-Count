@@ -2374,7 +2374,6 @@ const mul = (a, b) => [a[0] * b[0] + a[2] * b[1],
 const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4],
   m[1] * x + m[3] * y + m[5]];
 const shift = (dx, dy) => [1, 0, 0, 1, dx, dy];
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
 
 function rotation(deg, [cx, cy]) {
@@ -2384,9 +2383,9 @@ function rotation(deg, [cx, cy]) {
     shift(-cx, -cy)));
 }
 
-function box(s) {
-  const [x, y, x1, y1] = bounds(D.shapes[s][0]);
-  return {x, y, w: x1 - x, h: y1 - y};
+function cell(s) {
+  const [x0, y0, x1, y1] = bounds(D.shapes[s][0]).map(Math.round);
+  return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
 }
 
 function near(x, to) {
@@ -2413,53 +2412,6 @@ function motion(m, k) {
   return {at: (t) => rotation(deg * t, c), c};
 }
 
-function corner(src, end, dst) {
-  const inv = (p) => {
-    const [a, b, c, d, e, f] = end;
-    const det = a * d - b * c;
-    const x = p[0] - e, y = p[1] - f;
-    return [(d * x - c * y) / det, (a * y - b * x) / det];
-  };
-  const p = inv([dst.x, dst.y]);
-  const q = inv([dst.x + dst.w, dst.y + dst.h]);
-  const r = {x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]),
-    w: Math.abs(q[0] - p[0]), h: Math.abs(q[1] - p[1])};
-  const sx = r.w / src.w, sy = r.h / src.h;
-  return [sx, 0, 0, sy, r.x - src.x * sx, r.y - src.y * sy];
-}
-
-function patches(m, k, before, moved) {
-  const mo = motion(m, k);
-  const end = mo.at(1);
-  const out = [];
-  const snap = (r) => {
-    if (!"UDy".includes(m) || r.w > 1.05 || r.h > 1.05) return r;
-    return {x: Math.floor(r.x + r.w / 2), w: 1,
-      y: Math.floor(r.y + r.h / 2), h: 1};
-  };
-  for (const [s, d] of moved) {
-    const src = snap(box(s));
-    const mid = src.x + src.w / 2;
-    if (mo.c) src.x += near(mid, mo.c[0]);
-    const dst = snap(box(d));
-    const to = apply(end, [src.x + src.w / 2, src.y + src.h / 2]);
-    dst.x += near(dst.x + dst.w / 2, to[0]);
-    const k1 = corner(src, end, dst);
-    for (const off of [-WIDTH, 0, WIDTH]) {
-      const e = document.createElementNS(NS, "rect");
-      for (const [a, v] of Object.entries({x: src.x, y: src.y,
-        width: src.w, height: src.h, class: "patch",
-        fill: D.colours[before[s]], stroke: D.colours[before[s]],
-        "stroke-width": 0.05})) {
-        e.setAttribute(a, v);
-      }
-      sheet.append(e);
-      out.push({e, off, k1});
-    }
-  }
-  return {mo, out};
-}
-
 function finish() {
   if (!anim) return;
   cancelAnimationFrame(anim.frame);
@@ -2468,85 +2420,112 @@ function finish() {
   render();
 }
 
-const holes = {};
+const wide = (s) => s === 4 || s === 49;
+const matrix = (m) => `matrix(${m.join(" ")})`;
 
-function hole(s) {
-  if (holes[s]) return holes[s];
-  const c = document.createElementNS(NS, "mask");
-  c.id = `hole${s}`;
-  c.setAttribute("maskUnits", "userSpaceOnUse");
-  for (const [a, v] of Object.entries({x: -20, y: -20,
-    width: 60, height: 60})) {
-    c.setAttribute(a, v);
-  }
-  const e = element(D.shapes[s][0]);
-  for (const [a, v] of Object.entries({fill: "#fff",
-    stroke: "#fff", "stroke-width": 0.08})) {
-    e.setAttribute(a, v);
-  }
-  c.append(e);
-  defs.append(c);
-  return (holes[s] = `url(#${c.id})`);
-}
-
-function flow(m, k, s, d) {
-  const a = box(s), b = box(d);
-  const ax = a.x + a.w / 2, bx = b.x + b.w / 2;
-  const sign = k === 3 ? -1 : 1;
-  if (m === "M") {
-    const down = Math.abs(bx - at("F")[0]) < 1;
-    return [0, (down ? 1 : -1) * sign];
-  }
-  if (m === "S") {
-    if (d === 4 || d === 49) return [0, (d === 4 ? -1 : 1) * sign];
-    const down = bx > at("F")[0];
-    return [0, (down ? 1 : -1) * sign];
-  }
-  const dx = bx + near(bx, ax) - ax;
-  const dy = b.y + b.h / 2 - (a.y + a.h / 2);
-  return Math.abs(dx) > Math.abs(dy)
-    ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
-}
-
-function rect(r, colour, clip) {
-  const e = document.createElementNS(NS, "rect");
-  for (const [a, v] of Object.entries({x: r.x, y: r.y,
-    width: r.w, height: r.h, class: "patch", fill: colour,
-    stroke: colour, "stroke-width": 0.05})) {
-    e.setAttribute(a, v);
-  }
-  const g = document.createElementNS(NS, "g");
-  g.setAttribute("mask", clip);
-  g.append(e);
-  sheet.append(g);
-  return e;
-}
-
-function wipes(m, k, before, moved) {
-  const out = [];
-  for (const [s, d] of moved) {
-    const r = box(d);
-    const [ux, uy] = flow(m, k, s, d);
-    const size = ux ? r.w : r.h;
-    const old = rect(r, D.colours[before[d]], hole(d));
-    const neu = rect(r, D.colours[before[s]], hole(d));
-    out.push((e) => {
-      const go = (el, f) => el.setAttribute("transform",
-        `translate(${ux * size * f} ${uy * size * f})`);
-      go(old, e);
-      go(neu, e - 1);
-    });
-  }
-  return out;
-}
-
-function rigid(m, k, before, moved) {
-  const {mo, out} = patches(m, k, before, moved);
-  return out.map(({e: el, off, k1}) => (e) => {
-    const mat = mul(shift(off, 0),
-      mul(mo.at(e), lerp([1, 0, 0, 1, 0, 0], k1, e)));
-    el.setAttribute("transform", `matrix(${mat.join(" ")})`);
+function slices(m, k, pairs) {
+  const q = k === 3 ? -1 : k, fx = at("F")[0];
+  const mid = (s) => cell(s).x + cell(s).w / 2;
+  const inA = (x) => m === "M" ? Math.abs(x - fx) < 1 : x < fx;
+  const down = m === "M" ? 1 : -1;
+  return [true, false].map((a) => {
+    const dy = 3 * q * (a ? down : -down);
+    const mine = ([s, d]) => inA(mid(wide(d) ? s : d)) === a;
+    return {mo: {at: (t) => shift(0, dy * t)}, dy, all: pairs,
+      pairs: pairs.filter(mine)};
   });
+}
+
+function mask(holes) {
+  const e = document.createElementNS(NS, "mask");
+  e.id = `mask${mask.n = (mask.n || 0) + 1}`;
+  for (const [a, v] of Object.entries({maskUnits: "userSpaceOnUse",
+    x: -20, y: -20, width: 60, height: 60})) {
+    e.setAttribute(a, v);
+  }
+  for (const s of holes) {
+    const p = element(D.shapes[s][0]);
+    for (const [a, v] of Object.entries({fill: "#fff",
+      stroke: "#fff", "stroke-width": 0.08})) {
+      p.setAttribute(a, v);
+    }
+    e.append(p);
+  }
+  sheet.append(e);
+  return `url(#${e.id})`;
+}
+
+function group(parent, attrs = {}) {
+  const g = document.createElementNS(NS, "g");
+  for (const [a, v] of Object.entries(attrs)) g.setAttribute(a, v);
+  parent.append(g);
+  return g;
+}
+
+function patch(g, r, colour, grow = 0) {
+  const e = document.createElementNS(NS, "rect");
+  for (const [a, v] of Object.entries({x: r.x - grow, y: r.y - grow,
+    width: r.w + 2 * grow, height: r.h + 2 * grow, class: "patch",
+    fill: colour, stroke: colour, "stroke-width": 0.05})) {
+    e.setAttribute(a, v);
+  }
+  g.append(e);
+}
+
+function layout(sh, before) {
+  const {mo, pairs} = sh;
+  const holes = new Set(pairs.map(([, d]) => d));
+  const ref = pairs.find(([, d]) => !wide(d));
+  const x = ref ? cell(ref[1]).x : 0;
+  const col = (s) => ({...cell(s), x, w: 1});
+  const out = (r) => {
+    const [x, y] = apply(mo.at(1), [r.x, r.y]);
+    return {...r, x, y};
+  };
+  const cells = pairs.map(([s, d]) =>
+    ({r: wide(d) ? col(d) : cell(d), c: before[s]}));
+  for (const [s, d] of sh.all || []) {
+    if (!holes.has(s) || holes.has(d)) continue;
+    cells.push({r: out(wide(s) ? col(s) : cell(s)), c: before[s]});
+  }
+  if (mo.c) {
+    for (const {r} of cells) r.x += near(r.x + r.w / 2, mo.c[0]);
+  }
+  return {holes, cells};
+}
+
+function lane(s, h, dy, before) {
+  const r = cell(h), n = Math.abs(dy);
+  const edge = dy > 0 ? r.y + r.h : r.y;
+  const span = (a) => ({x: r.x, w: r.w, y: a, h: n});
+  const g = group(group(sheet, {mask: mask([h])}));
+  patch(g, span(dy > 0 ? edge : edge - n), D.colours[before[h]]);
+  patch(g, span(dy > 0 ? edge - n : edge), D.colours[before[s]]);
+  return g;
+}
+
+function build(sh, before) {
+  if (!sh.pairs.length) return () => {};
+  const {holes, cells} = layout(sh, before);
+  const outer = group(sheet,
+    {mask: mask([...holes].filter((s) => !wide(s)))});
+  const copies = [];
+  for (const grow of [1.5, 0]) {
+    for (const off of [-WIDTH, 0, WIDTH]) {
+      const g = group(outer);
+      for (const {r, c} of cells) patch(g, r, D.colours[c], grow);
+      copies.push([g, off]);
+    }
+  }
+  const lanes = sh.pairs.filter(([, d]) => wide(d))
+    .map(([s, h]) => lane(s, h, sh.dy, before));
+  return (e) => {
+    const t = sh.mo.at(e - 1);
+    for (const [g, off] of copies) {
+      g.setAttribute("transform", matrix(mul(shift(off, 0), t)));
+    }
+    for (const g of lanes) g.setAttribute("transform", matrix(t));
+  };
 }
 
 const PARTS = {x: [["R", 1], ["L", 3], ["M", 3]],
@@ -2561,15 +2540,13 @@ function power(m, k) {
   return p;
 }
 
-function steps(m, k, before, moved) {
-  if ("ULFRBDy".includes(m)) return rigid(m, k, before, moved);
-  if (m === "E") return rigid("D", k, before, moved);
-  if (!PARTS[m]) return wipes(m, k, before, moved);
+function sheets(m, k, pairs) {
+  if ("ULFRBDy".includes(m)) return [{mo: motion(m, k), pairs}];
+  if (m === "E") return [{mo: motion("D", k), pairs}];
+  if (!PARTS[m]) return slices(m, k, pairs);
   return PARTS[m].flatMap(([g, j]) => {
     const p = power(g, (j * k) % 4);
-    const mine = moved.filter(([s]) => p[s] !== s);
-    const how = FACES.includes(g) ? rigid : wipes;
-    return how(g, (j * k) % 4, before, mine);
+    return sheets(g, (j * k) % 4, pairs.filter(([s]) => p[s] !== s));
   });
 }
 
@@ -2578,7 +2555,7 @@ function slide(m, k, before, dur) {
     .filter(([s, d]) => s !== d);
   render();
   for (const [s] of moved) fill(s, "none");
-  const run = steps(m, k, before, moved);
+  const run = sheets(m, k, moved).map((sh) => build(sh, before));
   const t0 = performance.now();
   anim = {};
   const frame = (now) => {
