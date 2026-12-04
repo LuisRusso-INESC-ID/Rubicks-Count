@@ -590,11 +590,11 @@ function group(parent, attrs = {}) {
   return g;
 }
 
-function patch(g, r, colour) {
+function patch(g, r, colour, seam) {
   const e = document.createElementNS(NS, "rect");
   for (const [a, v] of Object.entries({x: r.x, y: r.y,
-    width: r.w, height: r.h, class: "patch",
-    fill: colour, stroke: colour, "stroke-width": 0.05})) {
+    width: r.w, height: r.h, class: "patch", fill: colour,
+    stroke: seam ? colour : "none", "stroke-width": 0.05})) {
     e.setAttribute(a, v);
   }
   g.append(e);
@@ -627,8 +627,12 @@ function lane(s, h, dy, before) {
   const edge = dy > 0 ? r.y + r.h : r.y;
   const span = (a) => ({x: r.x, w: r.w, y: a, h: n});
   const g = group(group(sheet, {mask: mask([h])}));
-  patch(g, span(dy > 0 ? edge : edge - n), D.colours[before[h]]);
-  patch(g, span(dy > 0 ? edge - n : edge), D.colours[before[s]]);
+  const away = span(dy > 0 ? edge : edge - n);
+  const into = span(dy > 0 ? edge - n : edge);
+  for (const seam of [true, false]) {
+    patch(g, away, D.colours[before[h]], seam);
+    patch(g, into, D.colours[before[s]], seam);
+  }
   return g;
 }
 
@@ -638,10 +642,12 @@ function build(sh, before) {
   const outer = group(sheet,
     {mask: mask([...holes].filter((s) => !wide(s)))});
   const copies = [];
-  for (const off of [-WIDTH, 0, WIDTH]) {
-    const g = group(outer);
-    for (const {r, c} of cells) patch(g, r, D.colours[c]);
-    copies.push([g, off]);
+  for (const seam of [true, false]) {
+    for (const off of [-WIDTH, 0, WIDTH]) {
+      const g = group(outer);
+      for (const {r, c} of cells) patch(g, r, D.colours[c], seam);
+      copies.push([g, off]);
+    }
   }
   const lanes = sh.pairs.filter(([, d]) => wide(d))
     .map(([s, h]) => lane(s, h, sh.dy, before));
