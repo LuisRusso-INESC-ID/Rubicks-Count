@@ -1,4 +1,5 @@
-"""TikZ macro for the rectangular cube picture of MIUP 2024.
+"""TikZ macro for our cube picture, a refined version of the
+text picture of MIUP 2024.
 
 Writes cubedraw.sty, which defines
 
@@ -266,42 +267,152 @@ def label_lines(labels):
     ]
 
 
-def ring_arrows(xs, y):
-    """Arrows at height y from corner to corner, through xs."""
+def pt(p):
+    return "(%.3f,%.3f)" % p
+
+
+def box(s):
+    """Bounds x0, y0, x1, y1 of sticker s, from its corners."""
+    shape = flat_shapes()[0][s][0]
+    if isinstance(shape, dict):
+        pts = [shape["s"]] + [g[-1] for g in shape["g"]]
+    else:
+        pts = [(x, y) for x, y, _ in shape]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def mid(s):
+    x0, y0, x1, y1 = box(s)
+    return (x0 + x1) / 2, (y0 + y1) / 2
+
+
+def name(f, prime):
+    return f + ("{\\boldmath$'$}" if prime else "")
+
+
+def letter(s, text, p, size=0.5, ink=None):
+    ink = ink or "\\cube@ink{%d}" % (s + 1)
+    return "\\cube@txt{%.3f}{%s}{%s}{%s}%%" % (
+        size / 0.5,
+        ink,
+        pt(p),
+        text,
+    )
+
+
+def boxed(text, p):
     out = []
-    for a, b in itertools.pairwise(xs):
-        start = a + (0.4 if b > a else -0.4)
-        out.append(
-            "\\cube@arr{(%.2f,%.2f) -- (%.2f,%.2f)}"
-            % (start, y, b, y)
-        )
-    return out
+    for dx, dy in itertools.product((-1, 0, 1), repeat=2):
+        q = (p[0] + 0.035 * dx, p[1] + 0.035 * dy)
+        out.append(letter(0, text, q, ink="white"))
+    return out + [letter(0, text, p, ink="black")]
+
+
+def triangle(tip, d, w, h):
+    """Head with tip, pointing along the unit vector d, with half
+    width w and length h."""
+    base = (tip[0] - d[0] * h, tip[1] - d[1] * h)
+    a = (base[0] - d[1] * w, base[1] + d[0] * w)
+    b = (base[0] + d[1] * w, base[1] - d[0] * w)
+    return "%s -- %s -- %s -- cycle" % (pt(tip), pt(a), pt(b))
+
+
+def head(tip, d, w, h, line=".05"):
+    return "\\cube@head{%s}{%s}%%" % (line, triangle(tip, d, w, h))
 
 
 def arrow(a, b):
-    return "\\cube@arr{(%.2f,%.2f) -- (%.2f,%.2f)}" % (a + b)
+    d = unit(a, b)
+    tip = (b[0] + 0.144 * d[0], b[1] + 0.144 * d[1])
+    return [
+        "\\cube@shaft{%s -- %s}%%" % (pt(a), pt(b)),
+        head(tip, d, 0.18, 0.36, ".054"),
+    ]
+
+
+def side_arrow(f, top, bottom, prime):
+    x, y = mid(top)
+    yb = mid(bottom)[1]
+    text = letter(top, name(f, prime), (x, y + 0.13))
+    return [text] + arrow((x, y - 0.25), (x, yb + 0.1))
+
+
+def strip_arrow(f, start, end, prime):
+    a, b = mid(start), mid(end)
+    d = 1 if b[0] > a[0] else -1
+    text = letter(start, name(f, prime), (a[0] - 0.12 * d, a[1]))
+    return [text] + arrow(
+        (a[0] + 0.3 * d, a[1]), (b[0] - 0.4 * d, b[1])
+    )
 
 
 def flat_arrows():
-    """Dashed arrows: the clockwise turn of each face."""
+    """The face turns of the web page: two arrows down each side
+    face and two along each of the U and D strips."""
     out = []
-    for f in range(3):
-        lo, hi = face_x(f) + 0.5, face_x(f) + 2.5
-        out += [
-            arrow((lo, -0.5), (hi, -0.5)),
-            arrow((hi, -0.5), (hi, -2.5)),
-            arrow((hi, -2.5), (lo, -2.5)),
-            arrow((lo, -2.5), (lo, -0.5)),
-        ]
-    lo = face_x(3) + 0.5
-    out += [
-        arrow((lo, -2.5), (lo, -0.5)),
-        arrow((0.5, -0.5), (0.5, -2.5)),
-    ]
-    corners = [face_x(f) for f in range(4)]
-    out += ring_arrows(corners[::-1], 0.5)
-    out += ring_arrows(corners, -3.5)
+    for f in "LFRB":
+        b = 9 * "ULFRBD".index(f)
+        out += side_arrow(f, b, b + 6, True)
+        out += side_arrow(f, b + 2, b + 8, False)
+    out += strip_arrow("U", 3, 7, True)
+    out += strip_arrow("U", 1, 5, False)
+    out += strip_arrow("D", 48, 46, False)
+    out += strip_arrow("D", 52, 50, True)
     return out
+
+
+def slice_head(m, prime, s, dy):
+    """dy = -1 points down, as M on F; dy = 1 points up."""
+    x0, y0, x1, y1 = box(s)
+    x, y = (x0 + x1) / 2, (y0 if dy < 0 else y1)
+    return [
+        head((x, y + 0.14 * dy), (0, dy), 0.19, 0.28),
+        letter(s, name(m, prime), (x, y - 0.4 * dy)),
+    ]
+
+
+def edge_head(m, prime, s, dx):
+    x0, y0, x1, y1 = box(s)
+    x, y = (x1 if dx > 0 else x0), (y0 + y1) / 2
+    tip = (x + 0.13 * dx, y - 0.2)
+    marks = [head(tip, (dx, 0), 0.15, 0.26)]
+    return marks + boxed(name(m, prime), (x, y + 0.17))
+
+
+ROTATIONS = {"U": "y", "D": "y'", "R": "x", "L": "x'", "F": "z"}
+
+
+def centre_label(f, p):
+    s = 9 * "ULFRBD".index(f) + 4
+    x0, _, x1, _ = box(s)
+    rot = ROTATIONS.get(f, "z'")
+    size = 0.5 if x1 - x0 < 2 else 0.62
+    return letter(s, name(rot[0], rot[1:] == "'"), p, size)
+
+
+def roux_marks():
+    """The slices and rotations of the web page in Roux mode."""
+    out = slice_head("M", False, 25, -1)
+    out += slice_head("M", True, 19, 1)
+    out += slice_head("S", False, 34, -1)
+    out += slice_head("S", True, 28, 1)
+    out += edge_head("E", False, 23, 1)
+    out += edge_head("E", True, 21, -1)
+    labels = flat_shapes()[1]
+    out += [centre_label(f, labels[f]) for f in "ULFRBD"]
+    for f, dx in (("U", -1), ("D", 1)):
+        x, y = labels[f]
+        tip = (x + dx * (0.7 if dx < 0 else 0.85), y)
+        out.append(head(tip, (dx, 0), 0.2, 0.3))
+    return out
+
+
+def extras():
+    out = ["\\cube@unit%"]
+    out += ["\\ifcubearrows"] + flat_arrows() + ["\\fi"]
+    out += ["\\ifcuberoux"] + roux_marks() + ["\\fi"]
+    return [line for x in out for line in wrap(x)]
 
 
 COLOURS = {
@@ -320,7 +431,7 @@ def frame():
     return rect(0, -5, WIDTH, 2, RADIUS)
 
 
-VERSION = "2026/12/03 v1.0"
+VERSION = "2026/12/04 v1.1"
 HEADER = r"""%% cubedraw.sty: pictures of the Rubik's Cube in which
 %% every piece is drawn whole.  See cubedraw-doc.pdf.
 %%
@@ -337,6 +448,7 @@ HEADER = r"""%% cubedraw.sty: pictures of the Rubik's Cube in which
 %COLOURS%
 \newif\ifcubelabels
 \newif\ifcubearrows
+\newif\ifcuberoux
 \newcount\cube@n
 \def\cube@parse#1{\cube@n=0 \cube@parsei#1\relax}
 \def\cube@parsei#1{%
@@ -358,12 +470,16 @@ HEADER = r"""%% cubedraw.sty: pictures of the Rubik's Cube in which
   \endcsname}
 \def\cube@lab#1#2#3{\ifcubelabels\node[font=\scriptsize
   \bfseries,text=\cube@ink{#2}] at #3 {#1};\fi}
-\def\cube@arr#1{\ifcubearrows
-  \draw[black,line width=2pt,dash pattern=on 6pt off 2pt,
-    shorten <=-.5pt,shorten >=5pt] #1;
-  \draw[white,line width=1pt,dash pattern=on 5pt off 3pt,
-    -{Stealth[length=9pt,width=7pt,color=black,fill=white,
-    line width=.5pt]}] #1;\fi}
+\def\cube@unit{\pgfgettransformentries\cube@a\cube@b\cube@c
+  \cube@d\cube@tx\cube@ty\pgfmathsetlengthmacro\cube@u{\cube@a*1cm}}
+\def\cube@shaft#1{\draw[white,line width=.17*\cube@u,
+  line cap=round] #1;\draw[black,line width=.08*\cube@u,
+  line cap=round] #1;}
+\def\cube@head#1#2{\filldraw[fill=black,draw=white,
+  line width=#1*\cube@u,line join=round] #2;}
+\def\cube@txt#1#2#3#4{\node[font=\fontsize{10}{12}\selectfont
+  \sffamily\bfseries,text=#2,scale=1.423*#1,transform shape,
+  inner sep=0pt,text height=.7em,text depth=0pt] at #3 {#4};}
 """
 
 
@@ -390,7 +506,7 @@ def sty():
     lines.append("\\usetikzlibrary{arrows.meta}")
     shapes, labels = flat_shapes()
     back = frame()
-    lines += macro("cubeflat", shapes, labels, back, flat_arrows())
+    lines += macro("cubeflat", shapes, labels, back, extras())
     lines.append("\\endinput")
     return "\n".join(lines) + "\n"
 

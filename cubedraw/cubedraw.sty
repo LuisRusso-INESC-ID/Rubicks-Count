@@ -9,7 +9,7 @@
 %% computed by diagrams.py, in
 %% https://github.com/LuisRusso-INESC-ID/Rubicks-Count
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cubedraw}[2026/12/03 v1.0 Rubik's Cube pictures]
+\ProvidesPackage{cubedraw}[2026/12/04 v1.1 Rubik's Cube pictures]
 \RequirePackage{tikz}
 \definecolor{cubeW}{RGB}{255,255,255}
 \definecolor{cubeO}{RGB}{255,89,0}
@@ -20,6 +20,7 @@
 \definecolor{cubeX}{RGB}{185,185,185}
 \newif\ifcubelabels
 \newif\ifcubearrows
+\newif\ifcuberoux
 \newcount\cube@n
 \def\cube@parse#1{\cube@n=0 \cube@parsei#1\relax}
 \def\cube@parsei#1{%
@@ -41,12 +42,16 @@
   \endcsname}
 \def\cube@lab#1#2#3{\ifcubelabels\node[font=\scriptsize
   \bfseries,text=\cube@ink{#2}] at #3 {#1};\fi}
-\def\cube@arr#1{\ifcubearrows
-  \draw[black,line width=2pt,dash pattern=on 6pt off 2pt,
-    shorten <=-.5pt,shorten >=5pt] #1;
-  \draw[white,line width=1pt,dash pattern=on 5pt off 3pt,
-    -{Stealth[length=9pt,width=7pt,color=black,fill=white,
-    line width=.5pt]}] #1;\fi}
+\def\cube@unit{\pgfgettransformentries\cube@a\cube@b\cube@c
+  \cube@d\cube@tx\cube@ty\pgfmathsetlengthmacro\cube@u{\cube@a*1cm}}
+\def\cube@shaft#1{\draw[white,line width=.17*\cube@u,
+  line cap=round] #1;\draw[black,line width=.08*\cube@u,
+  line cap=round] #1;}
+\def\cube@head#1#2{\filldraw[fill=black,draw=white,
+  line width=#1*\cube@u,line join=round] #2;}
+\def\cube@txt#1#2#3#4{\node[font=\fontsize{10}{12}\selectfont
+  \sffamily\bfseries,text=#2,scale=1.423*#1,transform shape,
+  inner sep=0pt,text height=.7em,text depth=0pt] at #3 {#4};}
 \usetikzlibrary{arrows.meta}
 \newcommand{\cubeflat}[2][]{%
 \cube@parse{#2}%
@@ -288,25 +293,104 @@
 \cube@lab{L}{14}{(2.500,-1.500)}%
 \cube@lab{R}{32}{(8.500,-1.500)}%
 \cube@lab{U}{5}{(6.000,1.500)}%
-\cube@arr{(1.50,-0.50) -- (3.50,-0.50)}
-\cube@arr{(3.50,-0.50) -- (3.50,-2.50)}
-\cube@arr{(3.50,-2.50) -- (1.50,-2.50)}
-\cube@arr{(1.50,-2.50) -- (1.50,-0.50)}
-\cube@arr{(4.50,-0.50) -- (6.50,-0.50)}
-\cube@arr{(6.50,-0.50) -- (6.50,-2.50)}
-\cube@arr{(6.50,-2.50) -- (4.50,-2.50)}
-\cube@arr{(4.50,-2.50) -- (4.50,-0.50)}
-\cube@arr{(7.50,-0.50) -- (9.50,-0.50)}
-\cube@arr{(9.50,-0.50) -- (9.50,-2.50)}
-\cube@arr{(9.50,-2.50) -- (7.50,-2.50)}
-\cube@arr{(7.50,-2.50) -- (7.50,-0.50)}
-\cube@arr{(10.50,-2.50) -- (10.50,-0.50)}
-\cube@arr{(0.50,-0.50) -- (0.50,-2.50)}
-\cube@arr{(9.60,0.50) -- (7.00,0.50)}
-\cube@arr{(6.60,0.50) -- (4.00,0.50)}
-\cube@arr{(3.60,0.50) -- (1.00,0.50)}
-\cube@arr{(1.40,-3.50) -- (4.00,-3.50)}
-\cube@arr{(4.40,-3.50) -- (7.00,-3.50)}
-\cube@arr{(7.40,-3.50) -- (10.00,-3.50)}
+\cube@unit%
+\ifcubearrows
+\cube@txt{1.000}{\cube@ink{10}}{(1.500,-0.370)}{L{\boldmath$'$}}%
+\cube@shaft{(1.500,-0.750) -- (1.500,-2.400)}%
+\cube@head{.054}{(1.500,-2.544) -- (1.680,-2.184) -- (1.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{12}}{(3.500,-0.370)}{L}%
+\cube@shaft{(3.500,-0.750) -- (3.500,-2.400)}%
+\cube@head{.054}{(3.500,-2.544) -- (3.680,-2.184) -- (3.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{19}}{(4.500,-0.370)}{F{\boldmath$'$}}%
+\cube@shaft{(4.500,-0.750) -- (4.500,-2.400)}%
+\cube@head{.054}{(4.500,-2.544) -- (4.680,-2.184) -- (4.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{21}}{(6.500,-0.370)}{F}%
+\cube@shaft{(6.500,-0.750) -- (6.500,-2.400)}%
+\cube@head{.054}{(6.500,-2.544) -- (6.680,-2.184) -- (6.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{28}}{(7.500,-0.370)}{R{\boldmath$'$}}%
+\cube@shaft{(7.500,-0.750) -- (7.500,-2.400)}%
+\cube@head{.054}{(7.500,-2.544) -- (7.680,-2.184) -- (7.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{30}}{(9.500,-0.370)}{R}%
+\cube@shaft{(9.500,-0.750) -- (9.500,-2.400)}%
+\cube@head{.054}{(9.500,-2.544) -- (9.680,-2.184) -- (9.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{37}}{(10.500,-0.370)}{B{\boldmath$'$}}%
+\cube@shaft{(10.500,-0.750) -- (10.500,-2.400)}%
+\cube@head{.054}{(10.500,-2.544) -- (10.680,-2.184) --
+  (10.320,-2.184) -- cycle}%
+\cube@txt{1.000}{\cube@ink{39}}{(0.500,-0.370)}{B}%
+\cube@shaft{(0.500,-0.750) -- (0.500,-2.400)}%
+\cube@head{.054}{(0.500,-2.544) -- (0.680,-2.184) -- (0.320,-2.184)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{4}}{(2.380,0.470)}{U{\boldmath$'$}}%
+\cube@shaft{(2.800,0.470) -- (5.100,0.470)}%
+\cube@head{.054}{(5.244,0.470) -- (4.884,0.650) -- (4.884,0.290) --
+  cycle}%
+\cube@txt{1.000}{\cube@ink{2}}{(11.620,0.470)}{U}%
+\cube@shaft{(11.200,0.470) -- (8.900,0.470)}%
+\cube@head{.054}{(8.756,0.470) -- (9.116,0.290) -- (9.116,0.650) --
+  cycle}%
+\cube@txt{1.000}{\cube@ink{49}}{(2.380,-3.470)}{D}%
+\cube@shaft{(2.800,-3.470) -- (5.100,-3.470)}%
+\cube@head{.054}{(5.244,-3.470) -- (4.884,-3.290) -- (4.884,-3.650)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{53}}{(11.620,-3.470)}{D{\boldmath$'$}}%
+\cube@shaft{(11.200,-3.470) -- (8.900,-3.470)}%
+\cube@head{.054}{(8.756,-3.470) -- (9.116,-3.650) -- (9.116,-3.290)
+  -- cycle}%
+\fi
+\ifcuberoux
+\cube@head{.05}{(5.500,-3.140) -- (5.690,-2.860) -- (5.310,-2.860)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{26}}{(5.500,-2.600)}{M}%
+\cube@head{.05}{(5.500,0.140) -- (5.310,-0.140) -- (5.690,-0.140) --
+  cycle}%
+\cube@txt{1.000}{\cube@ink{20}}{(5.500,-0.400)}{M{\boldmath$'$}}%
+\cube@head{.05}{(8.500,-3.140) -- (8.690,-2.860) -- (8.310,-2.860)
+  -- cycle}%
+\cube@txt{1.000}{\cube@ink{35}}{(8.500,-2.600)}{S}%
+\cube@head{.05}{(8.500,0.140) -- (8.310,-0.140) -- (8.690,-0.140) --
+  cycle}%
+\cube@txt{1.000}{\cube@ink{29}}{(8.500,-0.400)}{S{\boldmath$'$}}%
+\cube@head{.05}{(7.130,-1.700) -- (6.870,-1.550) -- (6.870,-1.850)
+  -- cycle}%
+\cube@txt{1.000}{white}{(6.965,-1.365)}{E}%
+\cube@txt{1.000}{white}{(6.965,-1.330)}{E}%
+\cube@txt{1.000}{white}{(6.965,-1.295)}{E}%
+\cube@txt{1.000}{white}{(7.000,-1.365)}{E}%
+\cube@txt{1.000}{white}{(7.000,-1.330)}{E}%
+\cube@txt{1.000}{white}{(7.000,-1.295)}{E}%
+\cube@txt{1.000}{white}{(7.035,-1.365)}{E}%
+\cube@txt{1.000}{white}{(7.035,-1.330)}{E}%
+\cube@txt{1.000}{white}{(7.035,-1.295)}{E}%
+\cube@txt{1.000}{black}{(7.000,-1.330)}{E}%
+\cube@head{.05}{(3.870,-1.700) -- (4.130,-1.850) -- (4.130,-1.550)
+  -- cycle}%
+\cube@txt{1.000}{white}{(3.965,-1.365)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(3.965,-1.330)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(3.965,-1.295)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(4.000,-1.365)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(4.000,-1.330)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(4.000,-1.295)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(4.035,-1.365)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(4.035,-1.330)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{white}{(4.035,-1.295)}{E{\boldmath$'$}}%
+\cube@txt{1.000}{black}{(4.000,-1.330)}{E{\boldmath$'$}}%
+\cube@txt{1.240}{\cube@ink{5}}{(6.000,1.500)}{y}%
+\cube@txt{1.000}{\cube@ink{14}}{(2.500,-1.500)}{x{\boldmath$'$}}%
+\cube@txt{1.000}{\cube@ink{23}}{(5.500,-1.500)}{z}%
+\cube@txt{1.000}{\cube@ink{32}}{(8.500,-1.500)}{x}%
+\cube@txt{1.000}{\cube@ink{41}}{(11.500,-1.500)}{z{\boldmath$'$}}%
+\cube@txt{1.240}{\cube@ink{50}}{(6.000,-4.500)}{y{\boldmath$'$}}%
+\cube@head{.05}{(5.300,1.500) -- (5.600,1.300) -- (5.600,1.700) --
+  cycle}%
+\cube@head{.05}{(6.850,-4.500) -- (6.550,-4.300) -- (6.550,-4.700)
+  -- cycle}%
+\fi
 \end{tikzpicture}}
 \endinput
