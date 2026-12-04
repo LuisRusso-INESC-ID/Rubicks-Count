@@ -2428,11 +2428,14 @@ function slices(m, k, pairs) {
   const mid = (s) => cell(s).x + cell(s).w / 2;
   const inA = (x) => m === "M" ? Math.abs(x - fx) < 1 : x < fx;
   const down = m === "M" ? 1 : -1;
+  const cut = m === "M" ? at("R")[0] : fx;
+  const wides = pairs.filter(([, d]) => wide(d));
   return [true, false].map((a) => {
     const dy = 3 * q * (a ? down : -down);
     const mine = ([s, d]) => inA(mid(wide(d) ? s : d)) === a;
+    const side = a ? [-WIDTH, cut] : [cut, 2 * WIDTH];
     return {mo: {at: (t) => shift(0, dy * t)}, dy, all: pairs,
-      pairs: pairs.filter(mine)};
+      pairs: pairs.filter(mine), wides, side};
   });
 }
 
@@ -2494,10 +2497,12 @@ function layout(sh, before) {
   return {holes, cells};
 }
 
-function lane(s, h, dy, before) {
+function lane(s, h, dy, before, [x0, x1]) {
   const r = cell(h), n = Math.abs(dy);
   const edge = dy > 0 ? r.y + r.h : r.y;
-  const span = (a) => ({x: r.x, w: r.w, y: a, h: n});
+  const left = Math.max(r.x, x0);
+  const w = Math.min(r.x + r.w, x1) - left;
+  const span = (a) => ({x: left, w, y: a, h: n});
   const g = group(group(sheet, {mask: mask([h])}));
   const away = span(dy > 0 ? edge : edge - n);
   const into = span(dy > 0 ? edge - n : edge);
@@ -2521,8 +2526,8 @@ function build(sh, before) {
       copies.push([g, off]);
     }
   }
-  const lanes = sh.pairs.filter(([, d]) => wide(d))
-    .map(([s, h]) => lane(s, h, sh.dy, before));
+  const lanes = (sh.wides || [])
+    .map(([s, h]) => lane(s, h, sh.dy, before, sh.side));
   return (e) => {
     const t = sh.mo.at(e - 1);
     for (const [g, off] of copies) {
