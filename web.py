@@ -1,4 +1,5 @@
-"""Write web/index.html: the cube picture of the paper, playable.
+"""Write web/index.html: the cube picture of the paper, playable,
+and web/mobile.html, the picture and its buttons only.
 
 The page draws the same shapes as cubedraw.sty and turns faces
 with the move tables of cube.py.  The stickers where its arrows
@@ -126,8 +127,11 @@ def page():
 def main():
     out = os.path.join(HERE, "web")
     os.makedirs(out, exist_ok=True)
+    text = page()
     with open(os.path.join(out, "index.html"), "w") as f:
-        f.write(page())
+        f.write(text)
+    with open(os.path.join(out, "mobile.html"), "w") as f:
+        f.write(text.replace("<body>", '<body class="mobile">'))
 
 
 if __name__ == "__main__":

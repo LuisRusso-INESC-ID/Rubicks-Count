@@ -97,6 +97,13 @@ h3{font-size:17px;margin:18px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-width:56px;padding:0 8px;font-size:15px}
 @media(max-width:600px){.status{margin-left:0;width:100%}}
+.mobile h1,.mobile .lead,.mobile .current,.mobile .moves,
+.mobile .help,.mobile .cases,.mobile .status{display:none}
+.mobile main{padding:12px 8px}
+.mobile .bar{gap:8px}
+.mobile .bar button{flex:1;min-height:52px;font-size:17px;
+  padding:0 4px}
+.mobile .cube{max-height:calc(100svh - 110px)}
 </style>
 </head>
 <body>
@@ -105,7 +112,8 @@ h3{font-size:17px;margin:18px 0 8px}
 <p class="lead">The picture of the paper, playable.  Press a
 sticker where an arrow starts to turn its face that way: the top
 corners of a side face, or the outer edges of the white and yellow
-strips.</p>
+strips.  On a phone, try the <a href="mobile.html">mobile
+page</a>.</p>
 <svg class="cube" id="cube" role="group"
   aria-label="Cube picture; stickers with arrows turn their faces">
 </svg>
