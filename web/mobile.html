@@ -2981,19 +2981,32 @@ function* tries(alg, n) {
 
 function search(st, ids, roux, repeat) {
   for (let n = 1; n <= repeat; n++) {
-    for (const y of ["", "y", "y2", "y'"]) {
+    let best = null;
+    for (const y of ["", "y'", "y", "y2"]) {
       const turned = moveAll(st, y ? [y] : []);
       for (const id of ids) {
         const c = byId[id];
         for (const toks of tries(c.alg, n)) {
+          if (best && toks.length >= best.toks.length) continue;
           if (reached(moveAll(turned, toks), c.col, roux)) {
-            return {id, toks: (y ? [y] : []).concat(toks)};
+            best = {id, y, toks};
           }
         }
       }
     }
+    if (best) return best;
   }
   return null;
+}
+
+const SLOT = {"": "FR", "y'": "FL", y: "BR", y2: "BL"};
+
+function where(hit) {
+  if (!hit.y) return "";
+  const y = hit.y.replace("'", "\u2032");
+  if (hit.id[0] !== "F") return `, after ${y}`;
+  return ` for the ${SLOT[hit.y]} slot: turn the cube with ${y} `
+    + "first to bring it to FR";
 }
 
 function say(text) {
@@ -3026,10 +3039,10 @@ function findCase() {
       + "another slot, or the previous step may not be finished.");
     return;
   }
-  foundEl.textContent = `${head}: ${hit.id}.`;
+  const toks = (hit.y ? [hit.y] : []).concat(hit.toks);
+  foundEl.textContent = `${head}: ${hit.id}${where(hit)}.`;
   load({name: `${hit.id}, ${m.name} ${title}`, pos: state.slice(),
-    col: paint.join(""), alg: hit.toks,
-    len: hit.toks.filter((t) => !"xyz".includes(t[0])).length});
+    col: paint.join(""), alg: toks, len: hit.toks.length});
 }
 document.getElementById("find").addEventListener("click", findCase);
 
