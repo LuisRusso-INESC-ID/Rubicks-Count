@@ -106,27 +106,33 @@ h3{font-size:17px;margin:18px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-width:56px;padding:0 8px;font-size:15px}
 @media(max-width:600px){.status{margin-left:0;width:100%}}
-.mobile h1,.mobile .lead,.mobile .current,.mobile .moves,
-.mobile .help,.mobile .cases,.mobile .status,.mobile #latex,
-.mobile .tex,.mobile .find{display:none}
-.mobile main{padding:12px 8px}
-.mobile .bar{gap:8px}
-.mobile .bar button{flex:1;min-height:52px;font-size:17px;
-  padding:0 4px}
-.mobile .cube{max-height:calc(100svh - 110px)}
+.app h1,.app .lead,.app .help,.app #latex,.app .tex{display:none}
+.app main{max-width:none;padding:8px;display:flex;gap:12px;
+  height:100svh}
+.app .cube{flex:none;width:auto;height:100%;max-width:74vw}
+.app .side{flex:1;min-width:0;overflow-y:auto}
+.app .bar{gap:6px}
+.app button,.app select{min-height:40px;padding:0 10px;
+  font-size:15px}
+.app .status{margin-left:0;width:100%}
+.app .find{margin:6px 0}
+.app .cases{margin-top:12px}
+.app h2{font-size:18px}
 </style>
 </head>
-<body class="mobile">
+<body class="app">
 <main>
 <h1>Rubik's Count cube</h1>
 <p class="lead">The picture of the paper, playable.  Press a
 sticker where an arrow starts to turn its face that way: the top
 corners of a side face, or the outer edges of the white and yellow
-strips.  On a phone, try the <a href="mobile.html">mobile
-page</a>.</p>
+strips.  On Android, try the <a
+href="https://github.com/LuisRusso-INESC-ID/Rubicks-Count/releases"
+>app</a>.</p>
 <svg class="cube" id="cube" role="group"
   aria-label="Cube picture; stickers with arrows turn their faces">
 </svg>
+<div class="side">
 <div class="bar">
   <button id="undo" type="button">Undo</button>
   <button id="scramble" type="button">Scramble</button>
@@ -187,6 +193,7 @@ M slice last, so its blocks and its LSE steps 4a and 4b may end
 with those centres still turned.</p>
 <div id="groups"></div>
 </section>
+</div>
 </main>
 <script>
 {

@@ -1,5 +1,5 @@
 """Write web/index.html: the cube picture of the paper, playable,
-and web/mobile.html, the picture and its buttons only.
+and the same page for the Android app, laid out in landscape.
 
 The page draws the same shapes as cubedraw.sty and turns faces
 with the move tables of cube.py.  The stickers where its arrows
@@ -191,8 +191,12 @@ def main():
     text = page()
     with open(os.path.join(out, "index.html"), "w") as f:
         f.write(text)
-    with open(os.path.join(out, "mobile.html"), "w") as f:
-        f.write(text.replace("<body>", '<body class="mobile">'))
+    app = os.path.join(
+        HERE, "android", "app", "src", "main", "assets"
+    )
+    os.makedirs(app, exist_ok=True)
+    with open(os.path.join(app, "index.html"), "w") as f:
+        f.write(text.replace("<body>", '<body class="app">'))
 
 
 if __name__ == "__main__":
