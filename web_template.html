@@ -561,11 +561,16 @@ function patches(m, k, before, moved) {
   const mo = motion(m, k);
   const end = mo.at(1);
   const out = [];
+  const snap = (r) => {
+    if (!"UDy".includes(m) || r.w > 1.05 || r.h > 1.05) return r;
+    return {x: Math.floor(r.x + r.w / 2), w: 1,
+      y: Math.floor(r.y + r.h / 2), h: 1};
+  };
   for (const [s, d] of moved) {
-    const src = box(s);
+    const src = snap(box(s));
     const mid = src.x + src.w / 2;
     if (mo.c) src.x += near(mid, mo.c[0]);
-    const dst = box(d);
+    const dst = snap(box(d));
     const to = apply(end, [src.x + src.w / 2, src.y + src.h / 2]);
     dst.x += near(dst.x + dst.w / 2, to[0]);
     const k1 = corner(src, end, dst);
@@ -612,8 +617,9 @@ function flow(m, k, s, d) {
     return [0, (down ? 1 : -1) * sign];
   }
   if (m === "S") {
-    const way = {0: [1, 0], 3: [0, 1], 5: [-1, 0], 1: [0, -1]};
-    return way[Math.floor(d / 9)].map((v) => v * sign);
+    if (d === 4 || d === 49) return [(d === 4 ? 1 : -1) * sign, 0];
+    const down = bx > at("F")[0];
+    return [0, (down ? 1 : -1) * sign];
   }
   const dx = bx + near(bx, ax) - ax;
   const dy = b.y + b.h / 2 - (a.y + a.h / 2);
@@ -628,8 +634,10 @@ function rect(r, colour, clip) {
     stroke: colour, "stroke-width": 0.05})) {
     e.setAttribute(a, v);
   }
-  if (clip) e.setAttribute("clip-path", clip);
-  sheet.append(e);
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("clip-path", clip);
+  g.append(e);
+  sheet.append(g);
   return e;
 }
 
@@ -686,7 +694,7 @@ function steps(m, k, before, moved) {
 
 function slide(m, k, before, dur) {
   const moved = power(m, k).map((d, s) => [s, d])
-    .filter(([s, d]) => s !== d && (s % 9 !== 4 || "Ey".includes(m)));
+    .filter(([s, d]) => s !== d);
   render();
   for (const [s] of moved) fill(s, "none");
   const run = steps(m, k, before, moved);
