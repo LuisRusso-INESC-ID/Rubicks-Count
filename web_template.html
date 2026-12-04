@@ -600,9 +600,19 @@ const holes = {};
 
 function hole(s) {
   if (holes[s]) return holes[s];
-  const c = document.createElementNS(NS, "clipPath");
+  const c = document.createElementNS(NS, "mask");
   c.id = `hole${s}`;
-  c.append(element(D.shapes[s][0]));
+  c.setAttribute("maskUnits", "userSpaceOnUse");
+  for (const [a, v] of Object.entries({x: -20, y: -20,
+    width: 60, height: 60})) {
+    c.setAttribute(a, v);
+  }
+  const e = element(D.shapes[s][0]);
+  for (const [a, v] of Object.entries({fill: "#fff",
+    stroke: "#fff", "stroke-width": 0.08})) {
+    e.setAttribute(a, v);
+  }
+  c.append(e);
   defs.append(c);
   return (holes[s] = `url(#${c.id})`);
 }
@@ -616,7 +626,7 @@ function flow(m, k, s, d) {
     return [0, (down ? 1 : -1) * sign];
   }
   if (m === "S") {
-    if (d === 4 || d === 49) return [(d === 4 ? 1 : -1) * sign, 0];
+    if (d === 4 || d === 49) return [0, (d === 4 ? -1 : 1) * sign];
     const down = bx > at("F")[0];
     return [0, (down ? 1 : -1) * sign];
   }
@@ -634,7 +644,7 @@ function rect(r, colour, clip) {
     e.setAttribute(a, v);
   }
   const g = document.createElementNS(NS, "g");
-  g.setAttribute("clip-path", clip);
+  g.setAttribute("mask", clip);
   g.append(e);
   sheet.append(g);
   return e;
