@@ -1,6 +1,6 @@
 PAPER ?= ../overleaf
 
-.PHONY: test paper neutral web ctan
+.PHONY: test paper neutral web ctan submit
 
 test:
 	python3 -m unittest discover -s tests -t .
@@ -13,6 +13,15 @@ neutral:
 
 web:
 	python3 web.py
+
+SUBMIT ?= ../submission
+
+submit:
+	rm -rf $(SUBMIT)
+	python3 flatten.py $(PAPER) $(SUBMIT)
+	cd $(SUBMIT) && pdflatex -interaction=nonstopmode main.tex \
+	  > /dev/null && pdflatex -interaction=nonstopmode main.tex \
+	  > /dev/null && rm -f main.aux main.log main.out
 
 CTAN = README.md LICENSE cubedraw.sty \
 	cubedraw-doc.tex cubedraw-doc.pdf
