@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from algs import CMLL, F2L, OLL, PLL, pool
+from algs import CMLL, F2L, NAMES, OLL, PLL, pool
 from cube import (
     PERM,
     ROTATIONS,
@@ -180,36 +180,47 @@ def oll_key(p):
     return min(keys)
 
 
+def pll_key(p):
+    if oll_bits(invert(p)) != oll_bits(SOLVED):
+        return None
+    return pre_post_key(p, LL_STICKERS)
+
+
+def cmll_key(p):
+    return pre_post_key(p, LL_CORNER_STICKERS)
+
+
+F2L_KEEP = (
+    CROSS
+    + SLOT_PIECES["FL"]
+    + SLOT_PIECES["BL"]
+    + SLOT_PIECES["BR"]
+    + CENTERS
+)
+KINDS = {
+    "f2l": (F2L, F2L_KEEP, f2l_key),
+    "oll": (OLL, F2L_PIECES, oll_key),
+    "pll": (PLL, F2L_PIECES, pll_key),
+    "cmll": (CMLL + OLL + PLL, F2B, cmll_key),
+}
+
+
 @lru_cache(None)
 def table(kind, metric="htm"):
     m = htm if metric == "htm" else stm
-    if kind == "f2l":
-        keep = (
-            CROSS
-            + SLOT_PIECES["FL"]
-            + SLOT_PIECES["BL"]
-            + SLOT_PIECES["BR"]
-            + CENTERS
-        )
-        return classify(F2L, keep, f2l_key, True, m)
-    if kind == "oll":
-        return classify(OLL, F2L_PIECES, oll_key, metric=m)
-    if kind == "pll":
+    text, keep, key_of = KINDS[kind]
+    return classify(text, keep, key_of, kind == "f2l", m)
 
-        def key(p):
-            if oll_bits(invert(p)) != oll_bits(SOLVED):
-                return None
-            return pre_post_key(p, LL_STICKERS)
 
-        return classify(PLL, F2L_PIECES, key, metric=m)
-    if kind == "cmll":
-        return classify(
-            CMLL + OLL + PLL,
-            F2B,
-            lambda p: pre_post_key(p, LL_CORNER_STICKERS),
-            metric=m,
-        )
-    raise ValueError(kind)
+@lru_cache(None)
+def names(kind):
+    """Map case key -> standard name, in the standard order."""
+    _, keep, key_of = KINDS[kind]
+    out = {}
+    for line in NAMES[kind].strip().splitlines():
+        name, alg = line.split(": ")
+        out[key_of(normal_perm(parse(alg), keep))] = name
+    return out
 
 
 def summary():

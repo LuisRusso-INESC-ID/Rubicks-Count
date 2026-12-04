@@ -59,7 +59,7 @@ def data():
 
 def cases(found):
     out = []
-    for letter, n, length, (
+    for letter, name, length, (
         case,
         painted,
         toks,
@@ -67,7 +67,7 @@ def cases(found):
         out.append(
             {
                 "g": letter,
-                "n": n,
+                "id": name,
                 "len": length,
                 "pos": list(case),
                 "col": "".join(painted[s] for s in case),
@@ -90,8 +90,8 @@ BEGINNER = [
 
 def ids(found, letter, keep=lambda case: True):
     return [
-        f"{g}{n}"
-        for g, n, _, (case, _, _) in found
+        name
+        for g, name, _, (case, _, _) in found
         if g == letter and keep(case)
     ]
 

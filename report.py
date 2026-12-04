@@ -55,10 +55,9 @@ def tt(toks):
 
 def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
     """Diagram, algorithm, length for each case of a table."""
-    rows = []
-    for length, rank, toks in sorted(
-        table(kind).values(), key=lambda v: v[1]
-    ):
+    rows, label = [], algsets.names(kind)
+    order = list(label.values())
+    for key, (length, rank, toks) in table(kind).items():
         case = invert(apply(SOLVED, toks))
         if skip is not None and skip(case):
             continue
@@ -67,8 +66,10 @@ def case_rows(kind, keep, white_ll=False, skip=None, mark=None):
         alg = tt(toks)
         if mark is not None and mark(case):
             alg += "$^\\dagger$"
-        rows.append((pic, alg, length, (case, painted, toks)))
-    return rows
+        rows.append(
+            (pic, alg, length, (case, painted, toks), label[key])
+        )
+    return sorted(rows, key=lambda r: order.index(r[4]))
 
 
 COLS = 3
@@ -79,6 +80,8 @@ ALG_COL = "m{2.1cm}@{\\hspace{5pt}}L{3.05cm}"
 def longtable(rows, prefix, numbers=None):
     spec = "%\n@{\\hspace{10pt}}".join([ALG_COL] * COLS)
     out = ["\\begin{longtable}{@{}%s@{}}\\LTcap" % spec]
+    wide = any(len(r) > 4 and len(r[4]) > 4 for r in rows)
+    gap = "\\newline\n" if wide else "\\hfill "
     for i in range(0, len(rows), COLS):
         cells = []
         for j in range(i, i + COLS):
@@ -87,12 +90,15 @@ def longtable(rows, prefix, numbers=None):
                 continue
             pic, alg, n = rows[j][:3]
             num = numbers[j] if numbers else j + 1
+            name = f"{prefix}{num}"
+            if len(rows[j]) > 4:
+                name = rows[j][4]
             if RECORD is not None:
-                RECORD.append((prefix, num, n, rows[j][3]))
+                RECORD.append((prefix, name, n, rows[j][3]))
             cells.append(
-                "%s &\n\\textbf{%s%d}\\hfill %d move%s\\newline\n"
+                "%s &\n\\textbf{%s}%s%d move%s\\newline\n"
                 "\\small %s"
-                % (pic, prefix, num, n, "s" * (n != 1), alg)
+                % (pic, name, gap, n, "s" * (n != 1), alg)
             )
         out.append(" &\n".join(cells) + " \\\\ \\addlinespace[7pt]")
     out.append("\\end{longtable}")

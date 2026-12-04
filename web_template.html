@@ -861,7 +861,7 @@ const caseName = document.getElementById("case-name");
 const caseAlg = document.getElementById("case-alg");
 
 function label(c) {
-  return c.name || `${c.g}${c.n}`;
+  return c.name || c.id || `${c.g}${c.n}`;
 }
 
 let next = 0;
@@ -1077,7 +1077,7 @@ const SLOT = {"": "FR", "y'": "FL", y: "BR", y2: "BL"};
 function where(hit) {
   if (!hit.y) return "";
   const y = hit.y.replace("'", "\u2032");
-  if (hit.id[0] !== "F") return `, after ${y}`;
+  if (byId[hit.id].g !== "F") return `, after ${y}`;
   return ` for the ${SLOT[hit.y]} slot: turn the cube with ${y} `
     + "first to bring it to FR";
 }
