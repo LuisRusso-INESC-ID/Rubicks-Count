@@ -1171,7 +1171,9 @@ function findCase() {
     return;
   }
   const [title, , ids] = m.steps[n];
-  const head = `${m.name}, step ${n + 1}, ${title}`;
+  const sub = title.match(/^(\d+[a-z])\. (.*)$/);
+  const head = sub ? `${m.name}, step ${sub[1]}, ${sub[2]}`
+    : `${m.name}, step ${n + 1}, ${title}`;
   if (!ids.length) {
     say(`${head}: solved by search, so it has no table of cases.`);
     return;
