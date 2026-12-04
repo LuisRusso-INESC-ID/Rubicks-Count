@@ -1052,10 +1052,10 @@ function* tries(alg, n) {
   }
 }
 
-function search(st, ids, roux, repeat) {
+function search(st, ids, roux, repeat, turn = true) {
   for (let n = 1; n <= repeat; n++) {
     let best = null;
-    for (const y of ["", "y'", "y", "y2"]) {
+    for (const y of turn ? ["", "y'", "y", "y2"] : [""]) {
       const turned = moveAll(st, y ? [y] : []);
       for (const id of ids) {
         const c = byId[id];
@@ -1072,6 +1072,37 @@ function search(st, ids, roux, repeat) {
   return null;
 }
 
+const TRIGGER = {FR: ["R", "R'"], FL: ["L'", "L"], BL: ["L", "L'"],
+  BR: ["R'", "R"]};
+
+function solvedSlot(col, name) {
+  return D.slots[name].every((s) => col[s] === centreOf(col, s));
+}
+
+function* triggers(st) {
+  const col = paintOf(st);
+  for (const [name, [x, back]] of Object.entries(TRIGGER)) {
+    if (solvedSlot(col, name)) continue;
+    for (const u of ["U", "U2", "U'"]) yield [x, u, back];
+  }
+}
+
+function searchTrigger(st, ids) {
+  let best = null;
+  for (const y of ["", "y'", "y", "y2"]) {
+    const turned = moveAll(st, y ? [y] : []);
+    for (const pre of triggers(turned)) {
+      const hit = search(moveAll(turned, pre), ids, false, 1, false);
+      if (!hit) continue;
+      const toks = pre.concat(hit.toks);
+      if (!best || toks.length < best.toks.length) {
+        best = {id: hit.id, y, toks, pre};
+      }
+    }
+  }
+  return best;
+}
+
 const SLOT = {"": "FR", "y'": "FL", y: "BR", y2: "BL"};
 
 function where(hit) {
@@ -1080,6 +1111,15 @@ function where(hit) {
   if (byId[hit.id].g !== "F") return `, after ${y}`;
   return ` for the ${SLOT[hit.y]} slot: turn the cube with ${y} `
     + "first to bring it to FR";
+}
+
+const prime = (toks) => toks.join(" ").replace(/'/g, "\u2032");
+
+function unstick(hit) {
+  const turn = hit.y ? `for the ${SLOT[hit.y]} slot, turn the cube `
+    + `with ${prime([hit.y])} to bring it to FR, then ` : "";
+  return `${turn}take the pieces out with ${prime(hit.pre)}, `
+    + `then ${hit.id}`;
 }
 
 function say(text) {
@@ -1105,15 +1145,17 @@ function findCase() {
     say(`${head}: solved by search, so it has no table of cases.`);
     return;
   }
-  const hit = search(state, ids, roux, m.name === "Beginner's" ? 3
+  let hit = search(state, ids, roux, m.name === "Beginner's" ? 3
     : 1);
+  if (!hit && byId[ids[0]].g === "F") hit = searchTrigger(state, ids);
   if (!hit) {
     say(`${head}: no case matches.  A piece may be stuck in `
       + "another slot, or the previous step may not be finished.");
     return;
   }
   const toks = (hit.y ? [hit.y] : []).concat(hit.toks);
-  foundEl.textContent = `${head}: ${hit.id}${where(hit)}.`;
+  foundEl.textContent = hit.pre ? `${head}: ${unstick(hit)}.`
+    : `${head}: ${hit.id}${where(hit)}.`;
   load({name: `${hit.id}, ${m.name} ${title}`, pos: state.slice(),
     col: paint.join(""), alg: toks, len: hit.toks.length});
 }

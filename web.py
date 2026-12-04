@@ -54,6 +54,10 @@ def data():
         "perms": {m: list(PERM[(m, 1)]) for m in BASIC},
         "cases": cases(found) + certificates(),
         "methods": methods(found),
+        "slots": {
+            name: slots(c) + slots(e)
+            for name, (c, e) in algsets.SLOT_PIECES.items()
+        },
     }
 
 
