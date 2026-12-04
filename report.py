@@ -21,7 +21,7 @@ import diagrams
 import petrus
 import roux
 import solver
-from algsets import CROSS, F2B, SLOTS, invert, table
+from algsets import CROSS, F2B, SLOT_PIECES, SLOTS, invert, table
 from cube import FACES, SOLVED, apply, colors, fmt, inverse, parse
 from pieces import CORNERS, EDGES, htm, ref, slots
 
@@ -309,7 +309,7 @@ def alg_tables(out):
     cross_tables(out)
     petrus_tables(out)
     roux_tables(out)
-    f2l_keep = CROSS + SLOTS + CENTRES
+    f2l_keep = CROSS + SLOT_PIECES["FR"] + CENTRES
     write(
         out,
         "algs-f2l.tex",
