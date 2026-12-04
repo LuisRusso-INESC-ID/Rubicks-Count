@@ -2497,18 +2497,15 @@ function layout(sh, before) {
   return {holes, cells};
 }
 
-function lane(s, h, dy, before, [x0, x1]) {
-  const r = cell(h), n = Math.abs(dy);
-  const edge = dy > 0 ? r.y + r.h : r.y;
+function lane(h, [x0, x1], rows) {
+  const r = cell(h);
   const left = Math.max(r.x, x0);
   const w = Math.min(r.x + r.w, x1) - left;
-  const span = (a) => ({x: left, w, y: a, h: n});
   const g = group(group(sheet, {mask: mask([h])}));
-  const away = span(dy > 0 ? edge : edge - n);
-  const into = span(dy > 0 ? edge - n : edge);
   for (const seam of [true, false]) {
-    patch(g, away, D.colours[before[h]], seam);
-    patch(g, into, D.colours[before[s]], seam);
+    for (const {r: q, c} of rows) {
+      patch(g, {x: left, w, y: q.y, h: q.h}, D.colours[c], seam);
+    }
   }
   return g;
 }
@@ -2526,8 +2523,8 @@ function build(sh, before) {
       copies.push([g, off]);
     }
   }
-  const lanes = (sh.wides || [])
-    .map(([s, h]) => lane(s, h, sh.dy, before, sh.side));
+  const lanes = (sh.wides || []).map(([s, h]) =>
+    lane(h, sh.side, [...cells, {r: cell(h), c: before[s]}]));
   return (e) => {
     const t = sh.mo.at(e - 1);
     for (const [g, off] of copies) {
