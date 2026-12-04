@@ -90,6 +90,10 @@ kbd{font:13px ui-monospace,Menlo,monospace;padding:1px 5px;
 .current code{font:15px ui-monospace,Menlo,Consolas,monospace;
   margin-left:8px;overflow-wrap:anywhere}
 .current .bar{margin:10px 0 0}
+.tex{font:15px ui-monospace,Menlo,Consolas,monospace;
+  border:1px solid var(--line);border-radius:8px;
+  padding:10px 12px;margin:0 0 12px;overflow-x:auto;
+  user-select:all}
 .cases{margin-top:36px;border-top:1px solid var(--line);
   padding-top:8px}
 h2{font-size:26px;line-height:1.1;margin:18px 0 6px}
@@ -98,7 +102,8 @@ h3{font-size:17px;margin:18px 0 8px}
 .chips button{min-width:56px;padding:0 8px;font-size:15px}
 @media(max-width:600px){.status{margin-left:0;width:100%}}
 .mobile h1,.mobile .lead,.mobile .current,.mobile .moves,
-.mobile .help,.mobile .cases,.mobile .status{display:none}
+.mobile .help,.mobile .cases,.mobile .status,.mobile #latex,
+.mobile .tex{display:none}
 .mobile main{padding:12px 8px}
 .mobile .bar{gap:8px}
 .mobile .bar button{flex:1;min-height:52px;font-size:17px;
@@ -122,8 +127,10 @@ page</a>.</p>
   <button id="scramble" type="button">Scramble</button>
   <button id="reset" type="button">Reset</button>
   <button id="roux" type="button" aria-pressed="false">Roux</button>
+  <button id="latex" type="button">LaTeX</button>
   <span class="status" id="status" aria-live="polite"></span>
 </div>
+<pre class="tex" id="tex" hidden></pre>
 <div class="current" id="current" hidden>
   <div><strong id="case-name"></strong>
   <code id="case-alg"></code></div>
@@ -151,7 +158,9 @@ these edges works, and so do the keys <kbd>M</kbd>,
 the whole cube, as their labels say: R and L give x and
 x&prime;, U and D give y and y&prime;, F and B give z and
 z&prime;, also with the keys <kbd>X</kbd> <kbd>Y</kbd>
-<kbd>Z</kbd>.  Moves are in Singmaster's notation.</p>
+<kbd>Z</kbd>.  Moves are in Singmaster's notation.  LaTeX
+shows the current cube as a <code>\cubeflat</code> command of
+the <code>cubedraw</code> package and copies it.</p>
 <section class="cases">
 <h2>Cases from the paper</h2>
 <p class="lead">Every entry of the algorithm tables of the paper,
@@ -2047,6 +2056,7 @@ const FACES = "ULFRBD";
 const svg = document.getElementById("cube");
 const movesEl = document.getElementById("moves");
 const statusEl = document.getElementById("status");
+const texEl = document.getElementById("tex");
 let state = [...Array(54).keys()];
 let paint = D.solved.split("");
 let hist = [];
@@ -2353,6 +2363,7 @@ function render(fade) {
   svg.classList.toggle("fade", !!fade);
   const col = colours();
   col.forEach((c, s) => fill(s, D.colours[c]));
+  if (!texEl.hidden) texEl.textContent = latex();
   for (const f of FACES) {
     const c = col[FACES.indexOf(f) * 9 + 4];
     for (const l of labels[f]) {
@@ -2830,6 +2841,24 @@ document.getElementById("reset").addEventListener("click", () => {
 });
 document.getElementById("scramble").addEventListener("click",
   scramble);
+
+function latex() {
+  const col = colours().join("");
+  const face = (f) => col.slice(9 * f, 9 * f + 9);
+  const row = (fs) => fs.map(face).join(" ");
+  return `\\cubeflat{${row([0, 1, 2])}\n`
+    + `          ${row([3, 4, 5])}}`;
+}
+
+document.getElementById("latex").addEventListener("click", () => {
+  texEl.textContent = latex();
+  texEl.hidden = false;
+  const ok = () => { statusEl.textContent = "LaTeX copied"; };
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(texEl.textContent).then(ok,
+      () => {});
+  }
+});
 
 document.addEventListener("keydown", (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
