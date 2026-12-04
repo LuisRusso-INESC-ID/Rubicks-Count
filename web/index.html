@@ -2121,7 +2121,8 @@ const sheet = document.createElementNS(NS, "g");
 sheet.setAttribute("clip-path", "url(#inside)");
 back.after(sheet);
 const overlay = document.createElementNS(NS, "path");
-overlay.setAttribute("d", [D.frame, ...D.outlines]
+const middles = [0, 1, 2, 3, 4, 5].map((f) => D.shapes[9 * f + 4][0]);
+overlay.setAttribute("d", [D.frame, ...D.outlines, ...middles]
   .map((sh) => element(sh).getAttribute("d")).join(" "));
 overlay.setAttribute("fill", "#000");
 overlay.setAttribute("fill-rule", "evenodd");
@@ -2477,9 +2478,14 @@ function hole(s) {
 function flow(m, k, s, d) {
   const a = box(s), b = box(d);
   const ax = a.x + a.w / 2, bx = b.x + b.w / 2;
+  const sign = k === 3 ? -1 : 1;
   if (m === "M") {
     const down = Math.abs(bx - at("F")[0]) < 1;
-    return [0, (down ? 1 : -1) * (k === 3 ? -1 : 1)];
+    return [0, (down ? 1 : -1) * sign];
+  }
+  if (m === "S") {
+    const way = {0: [1, 0], 3: [0, 1], 5: [-1, 0], 1: [0, -1]};
+    return way[Math.floor(d / 9)].map((v) => v * sign);
   }
   const dx = bx + near(bx, ax) - ax;
   const dy = b.y + b.h / 2 - (a.y + a.h / 2);
@@ -2552,7 +2558,7 @@ function steps(m, k, before, moved) {
 
 function slide(m, k, before, dur) {
   const moved = power(m, k).map((d, s) => [s, d])
-    .filter(([s, d]) => s !== d && s % 9 !== 4);
+    .filter(([s, d]) => s !== d && (s % 9 !== 4 || "Ey".includes(m)));
   render();
   for (const [s] of moved) fill(s, "none");
   const run = steps(m, k, before, moved);
