@@ -16,7 +16,7 @@ import diagrams
 import petrus
 import report
 from cube import BASIC, PERM, SOLVED, colors, fmt
-from pieces import slots
+from pieces import EDGES, slots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -104,15 +104,30 @@ def plain(title):
     return title.replace("$", "").replace("{\\times}", "\u00d7")
 
 
+def orientation(goal):
+    """Move the edges whose goal shows one sticker, their
+    orientation, into pairs (reference sticker, other sticker)."""
+    goal, pairs = list(goal), []
+    for e in EDGES:
+        s, t = slots(e)
+        if goal[t] != "X" and goal[s] == "X":
+            s, t = t, s
+        if goal[s] != "X" and goal[t] == "X":
+            goal[s] = "X"
+            pairs.append([s, t])
+    return "".join(goal), pairs
+
+
 def method(name, goals, tables):
     steps = []
     for (title, goal), found in zip(goals, tables):
         if "$" in title:
             title = plain(title)
-        steps.append([title, goal, found])
+        goal, pairs = orientation(goal)
+        steps.append([title, goal, found, [], pairs])
     if name == "Beginner's":
         steps[5][1] = steps[4][1]
-        steps[5].append([slots(c) for c in report.LL_CORNERS])
+        steps[5][3] = [slots(c) for c in report.LL_CORNERS]
     return {"name": name, "steps": steps}
 
 

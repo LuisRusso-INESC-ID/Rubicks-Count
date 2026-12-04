@@ -1024,7 +1024,14 @@ function paintOf(st) {
 
 const centreOf = (col, s) => col[Math.floor(s / 9) * 9 + 4];
 
-function fits(col, goal, corners) {
+function flipped(col, [s, t]) {
+  const ud = [col[4], col[49]], fb = [col[22], col[40]];
+  if (ud.includes(col[s])) return false;
+  return !fb.includes(col[s]) || ud.includes(col[t]);
+}
+
+function fits(col, goal, corners, pairs) {
+  if ((pairs || []).some((p) => flipped(col, p))) return false;
   for (let s = 0; s < 54; s++) {
     if (goal[s] !== "X" && col[s] !== centreOf(col, s)) return false;
   }
@@ -1032,13 +1039,29 @@ function fits(col, goal, corners) {
     .join("") === t.map((s) => centreOf(col, s)).sort().join(""));
 }
 
-function reached(st, goal, roux, corners) {
+function reached(st, goal, roux, corners, pairs) {
   const offsets = roux ? [[], ["M"], ["M2"], ["M'"]] : [[]];
   return offsets.some((o) => fits(paintOf(moveAll(st, o)), goal,
-    corners));
+    corners, pairs));
 }
 
 const TURNS = ["", "U", "U2", "U'"];
+
+function merge(toks) {
+  const out = [];
+  for (const t of toks) {
+    const [m, k] = parse(t);
+    const last = out.length ? parse(out[out.length - 1]) : [];
+    if (last[0] !== m) {
+      out.push(t);
+      continue;
+    }
+    out.pop();
+    const q = (last[1] + k) % 4;
+    if (q) out.push(m + TURNS[q].slice(1));
+  }
+  return out;
+}
 
 function* tries(alg, n) {
   for (const pre of TURNS) {
@@ -1048,7 +1071,7 @@ function* tries(alg, n) {
         toks = toks.concat([TURNS[v & 3], ...alg]);
       }
       for (const post of TURNS) {
-        yield [...toks, post].filter(Boolean);
+        yield merge([...toks, post].filter(Boolean));
       }
     }
   }
@@ -1135,8 +1158,8 @@ function findCase() {
   finish();
   const m = D.methods[methodEl.value];
   const roux = m.name === "Roux";
-  const n = m.steps.findIndex(([, goal, , corners]) =>
-    !reached(state, goal, roux, corners));
+  const n = m.steps.findIndex(([, goal, , corners, pairs]) =>
+    !reached(state, goal, roux, corners, pairs));
   if (n < 0) {
     say("Solved.");
     return;
