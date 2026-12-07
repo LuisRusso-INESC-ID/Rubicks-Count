@@ -343,7 +343,7 @@ def strip_arrow(f, start, end, prime):
     d = 1 if b[0] > a[0] else -1
     text = letter(start, name(f, prime), (a[0] - 0.5 * d, a[1]))
     return [text] + arrow(
-        (a[0] - 0.2 * d, a[1]), (b[0] - 0.4 * d, a[1])
+        (a[0] - 0.2 * d, a[1]), (b[0] - 0.6 * d, a[1])
     )
 
 
@@ -356,10 +356,10 @@ def flat_arrows():
         b = 9 * "ULFRBD".index(f)
         out += side_arrow(f, b, b + 6, True)
         out += side_arrow(f, b + 2, b + 8, False)
-    out += strip_arrow("U", 6, 7, True)
-    out += strip_arrow("U", 2, 5, False)
-    out += strip_arrow("D", 45, 46, False)
-    out += strip_arrow("D", 53, 50, True)
+    out += strip_arrow("U", 6, 8, True)
+    out += strip_arrow("U", 2, 8, False)
+    out += strip_arrow("D", 45, 47, False)
+    out += strip_arrow("D", 53, 47, True)
     return out
 
 
