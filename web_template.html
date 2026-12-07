@@ -125,8 +125,8 @@ h3{font-size:17px;margin:18px 0 8px}
 <h1>Rubik's Count cube</h1>
 <p class="lead">The picture of the paper, playable.  Press a
 sticker where an arrow starts to turn its face that way: the top
-corners of a side face, or the outer edges of the white and yellow
-strips.  On Android, try the <a
+corners of a side face, or the corners of the white and yellow
+strips next to F and R.  On Android, try the <a
 href="https://github.com/LuisRusso-INESC-ID/Rubicks-Count/releases"
 >app</a>.</p>
 <svg class="cube" id="cube" role="group"
@@ -435,9 +435,9 @@ function edgeHead(m, prime, s, other, dx) {
 function stripArrow(f, from, to, prime) {
   const a = centre(from), b = centre(to);
   const dir = Math.sign(b[0] - a[0]);
-  arrow([a[0] + 0.3 * dir, a[1]], [b[0] - 0.4 * dir, b[1]],
+  arrow([a[0] - 0.2 * dir, a[1]], [b[0] - 0.4 * dir, a[1]],
     f + (prime ? "'" : ""));
-  tag(from, name(f, prime), a[0] - 0.12 * dir, a[1], "small");
+  tag(from, name(f, prime), a[0] - 0.5 * dir, a[1], "small");
   key(from, f, prime);
 }
 
@@ -465,10 +465,10 @@ sliceHead("S", false, 34, 50, 1);
 sliceHead("S", true, 28, 5, -1);
 edgeHead("E", false, 23, 30, 1);
 edgeHead("E", true, 21, 14, -1);
-stripArrow("U", 3, 7, true);
-stripArrow("U", 1, 5, false);
-stripArrow("D", 48, 46, false);
-stripArrow("D", 52, 50, true);
+stripArrow("U", 6, 7, true);
+stripArrow("U", 2, 5, false);
+stripArrow("D", 45, 46, false);
+stripArrow("D", 53, 50, true);
 svg.append(...arrows);
 
 const ROT = {U: "y", D: "y\u2032", R: "x", L: "x\u2032",

@@ -341,24 +341,25 @@ def side_arrow(f, top, bottom, prime):
 def strip_arrow(f, start, end, prime):
     a, b = mid(start), mid(end)
     d = 1 if b[0] > a[0] else -1
-    text = letter(start, name(f, prime), (a[0] - 0.12 * d, a[1]))
+    text = letter(start, name(f, prime), (a[0] - 0.5 * d, a[1]))
     return [text] + arrow(
-        (a[0] + 0.3 * d, a[1]), (b[0] - 0.4 * d, b[1])
+        (a[0] - 0.2 * d, a[1]), (b[0] - 0.4 * d, a[1])
     )
 
 
 def flat_arrows():
     """The face turns of the web page: two arrows down each side
-    face and two along each of the U and D strips."""
+    face and two along each of the U and D strips, all starting
+    on corners."""
     out = []
     for f in "LFRB":
         b = 9 * "ULFRBD".index(f)
         out += side_arrow(f, b, b + 6, True)
         out += side_arrow(f, b + 2, b + 8, False)
-    out += strip_arrow("U", 3, 7, True)
-    out += strip_arrow("U", 1, 5, False)
-    out += strip_arrow("D", 48, 46, False)
-    out += strip_arrow("D", 52, 50, True)
+    out += strip_arrow("U", 6, 7, True)
+    out += strip_arrow("U", 2, 5, False)
+    out += strip_arrow("D", 45, 46, False)
+    out += strip_arrow("D", 53, 50, True)
     return out
 
 
@@ -431,7 +432,7 @@ def frame():
     return rect(0, -5, WIDTH, 2, RADIUS)
 
 
-VERSION = "2026/12/04 v1.1"
+VERSION = "2026/12/07 v1.1"
 HEADER = r"""%% cubedraw.sty: pictures of the Rubik's Cube in which
 %% every piece is drawn whole.  See cubedraw-doc.pdf.
 %%
