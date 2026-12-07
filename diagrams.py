@@ -343,7 +343,7 @@ def strip_arrow(f, start, end, prime):
     d = 1 if b[0] > a[0] else -1
     text = letter(start, name(f, prime), (a[0] - 0.5 * d, a[1]))
     return [text] + arrow(
-        (a[0] - 0.2 * d, a[1]), (b[0] - 0.6 * d, a[1])
+        (a[0] - 0.05 * d, a[1]), (b[0] - 0.6 * d, a[1])
     )
 
 

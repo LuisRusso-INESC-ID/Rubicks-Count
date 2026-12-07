@@ -435,7 +435,7 @@ function edgeHead(m, prime, s, other, dx) {
 function stripArrow(f, from, to, prime) {
   const a = centre(from), b = centre(to);
   const dir = Math.sign(b[0] - a[0]);
-  arrow([a[0] - 0.2 * dir, a[1]], [b[0] - 0.6 * dir, a[1]],
+  arrow([a[0] - 0.05 * dir, a[1]], [b[0] - 0.6 * dir, a[1]],
     f + (prime ? "'" : ""));
   tag(from, name(f, prime), a[0] - 0.5 * dir, a[1], "small");
   key(from, f, prime);
