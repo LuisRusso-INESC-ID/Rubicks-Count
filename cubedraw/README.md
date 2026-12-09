@@ -20,6 +20,11 @@ The coordinates of the shapes are computed by a Python script,
 <https://github.com/LuisRusso-INESC-ID/Rubicks-Count>, the
 programs of a survey of human methods for the Rubik's Cube.
 
+The repository also has a web page with the same picture, where
+the cube can be played.  Its LaTeX button writes the `\cubeflat`
+command of the current state, ready to be pasted into a document:
+<https://luisrusso-inesc-id.github.io/Rubicks-Count/web/>
+
 ## Files
 
 - `cubedraw.sty`: the package.
